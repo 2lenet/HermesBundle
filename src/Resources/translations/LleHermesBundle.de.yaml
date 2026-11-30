@@ -67,6 +67,7 @@ tab:
     linkOpening: Geöffnete Links
     errors: Fehler
     attached_files: Angehängte Dateien
+    all: Alle
 
 export:
     csv: Csv

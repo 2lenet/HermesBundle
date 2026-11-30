@@ -3,7 +3,9 @@
 namespace Lle\HermesBundle\Repository;
 
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query\Expr\Join;
 use Doctrine\Persistence\ManagerRegistry;
+use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Entity\TypeTemplate;
 
 /**
@@ -27,5 +29,26 @@ class TypeTemplateRepository extends ServiceEntityRepository
     public function findUnsubscribable(): array
     {
         return $this->findBy(['unsubscriptionsAllowed' => true], ['label' => 'ASC']);
+    }
+
+    /**
+     * Types used by at least one mail (of the tenant, if given), for the dashboard tabs.
+     *
+     * @return TypeTemplate[]
+     */
+    public function findWithMails(?int $tenantId = null): array
+    {
+        $qb = $this->createQueryBuilder('typeTemplate')
+            ->distinct()
+            ->join('typeTemplate.templates', 'template')
+            ->join(Mail::class, 'mail', Join::WITH, 'mail.template = template')
+            ->addOrderBy('typeTemplate.label', 'ASC');
+
+        if ($tenantId) {
+            $qb->andWhere('mail.tenantId = :tenantId')
+                ->setParameter('tenantId', $tenantId);
+        }
+
+        return $qb->getQuery()->getResult();
     }
 }
