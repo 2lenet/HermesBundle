@@ -12,6 +12,7 @@ use Lle\HermesBundle\Crudit\Config\MailCrudConfig;
 use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Entity\Recipient;
 use Lle\HermesBundle\Repository\MailRepository;
+use Lle\HermesBundle\Repository\TypeTemplateRepository;
 use Lle\HermesBundle\Service\AttachmentService;
 use Lle\HermesBundle\Service\MailCanceller;
 use Lle\HermesBundle\Service\MailResender;
@@ -43,6 +44,7 @@ class MailController extends AbstractCrudController
         protected TranslatorInterface $translator,
         protected Sender $sender,
         protected MultiTenantManager $multiTenantManager,
+        protected TypeTemplateRepository $typeTemplateRepository,
     ) {
         $this->config = $config;
     }
@@ -60,7 +62,17 @@ class MailController extends AbstractCrudController
             $tenantId = $this->multiTenantManager->getTenantId();
         }
 
-        $mails = $this->mailRepository->getDashboardMails($page, $number, $tenantId);
+        $typeTemplates = $this->typeTemplateRepository->findWithMails($tenantId);
+        $typeId = $request->query->getInt('type');
+        $currentType = null;
+        foreach ($typeTemplates as $typeTemplate) {
+            if ($typeTemplate->getId() === $typeId) {
+                $currentType = $typeTemplate;
+                break;
+            }
+        }
+
+        $mails = $this->mailRepository->getDashboardMails($page, $number, $tenantId, $currentType);
 
         $total = count($mails);
         $from = $number * ($page - 1) + 1;
@@ -74,6 +86,9 @@ class MailController extends AbstractCrudController
             'to' => $to,
             'page' => $page,
             'total_pages' => $totalPages,
+            'type_templates' => $typeTemplates,
+            'has_type_templates' => $this->typeTemplateRepository->count([]) > 0,
+            'current_type' => $currentType,
         ]);
     }
 

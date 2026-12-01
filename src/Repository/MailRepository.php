@@ -6,6 +6,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use Lle\HermesBundle\Entity\Mail;
+use Lle\HermesBundle\Entity\TypeTemplate;
 
 /**
  * @method Mail|null find($id, $lockMode = null, $lockVersion = null)
@@ -21,14 +22,24 @@ class MailRepository extends ServiceEntityRepository
         parent::__construct($registry, Mail::class);
     }
 
-    public function getDashboardMails(int $page = 1, int $number = 30, ?int $tenantId = null): Paginator
-    {
+    public function getDashboardMails(
+        int $page = 1,
+        int $number = 30,
+        ?int $tenantId = null,
+        ?TypeTemplate $typeTemplate = null,
+    ): Paginator {
         $qb = $this->createQueryBuilder("m")
             ->orderBy("m.id", "DESC");
 
         if ($tenantId) {
             $qb->andWhere('m.tenantId = :id')
                 ->setParameter('id', $tenantId);
+        }
+
+        if ($typeTemplate) {
+            $qb->join('m.template', 't')
+                ->andWhere('t.typeTemplate = :typeTemplate')
+                ->setParameter('typeTemplate', $typeTemplate);
         }
 
         $paginator = new Paginator($qb);
