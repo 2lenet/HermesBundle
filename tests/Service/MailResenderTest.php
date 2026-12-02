@@ -28,7 +28,7 @@ class MailResenderTest extends TestCase
     public static function resendProvider(): array
     {
         return [
-            'partially sent' => [Mail::STATUS_PARTIALLY_SENT, Recipient::STATUS_SENT, Recipient::STATUS_ERROR],
+            'sent with errors' => [Mail::STATUS_SENT_WITH_ERRORS, Recipient::STATUS_SENT, Recipient::STATUS_ERROR],
             'all in error' => [Mail::STATUS_ERROR, Recipient::STATUS_ERROR, Recipient::STATUS_ERROR],
         ];
     }

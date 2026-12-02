@@ -60,7 +60,7 @@ class MailTest extends TestCase
             'cancelled' => [Mail::STATUS_CANCELLED, false],
             'sending' => [Mail::STATUS_SENDING, true],
             'sent' => [Mail::STATUS_SENT, true],
-            'partially sent' => [Mail::STATUS_PARTIALLY_SENT, true],
+            'sent with errors' => [Mail::STATUS_SENT_WITH_ERRORS, true],
             'error' => [Mail::STATUS_ERROR, true],
         ];
     }
