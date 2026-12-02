@@ -23,11 +23,14 @@ class UnsubscribeController extends AbstractController
     ) {
     }
 
+    // Lowest priority: with its optional type, this route would otherwise catch
+    // `/unsubscribe/confirm/{email}/{token}` and `/unsubscribe/cancel/{email}/{token}`.
     #[Route(
         '/unsubscribe/{email}/{token}/{type}',
         name: 'unsubscribe',
         defaults: ['type' => null],
         methods: ['GET'],
+        priority: -1,
     )]
     public function unsubscribe(
         string $email,
