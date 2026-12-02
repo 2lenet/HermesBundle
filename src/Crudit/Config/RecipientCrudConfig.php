@@ -110,7 +110,7 @@ class RecipientCrudConfig extends AbstractCrudConfig
             ->setDisplayIf(fn(Recipient $recipient) => $this->canBeResent($recipient))
             ->setRole('ROLE_HERMES_RECIPIENT_RESEND')
             ->setCssClass('btn btn-success btn-sm ms-1')
-            ->setConfirmModal(true);
+            ->setModal('@LleHermes/modal/_confirm_resend_recipient.html.twig');
 
         return $actions;
     }
@@ -129,7 +129,7 @@ class RecipientCrudConfig extends AbstractCrudConfig
             ->setDisplayIf(fn(Recipient $recipient) => $this->canBeResent($recipient))
             ->setRole('ROLE_HERMES_RECIPIENT_RESEND')
             ->setCssClass('btn btn-success btn-sm')
-            ->setConfirmModal(true);
+            ->setModal('@LleHermes/modal/_confirm_resend_recipient.html.twig');
 
         return $actions;
     }

@@ -1,0 +1,10 @@
+{% if mail is not defined %}
+    {% set mail = view.resource %}
+{% endif %}
+
+{% set title = null %}
+{% if mail.status == constant('Lle\\HermesBundle\\Entity\\Mail::STATUS_SENT_WITH_ERRORS') %}
+    {% set title = 'text.mailErrorsTooltip'|trans({'%nb%': mail.totalError, '%total%': mail.totalToSend}, 'LleHermesBundle') %}
+{% endif %}
+
+{% include '@LleHermes/layout/status.html.twig' with {'status': mail.status, 'title': title, 'position': position ?? null} %}

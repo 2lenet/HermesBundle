@@ -10,7 +10,7 @@ action:
     resend: Zurücksenden
     cancel: Abbrechen
     batch:
-        resend: Massenhaftes Zurücksenden
+        resend: Zurücksenden
 
 crudit:
     action: Aktionen
@@ -54,6 +54,8 @@ crud:
         copy_for_tenant: Für Personalisierung kopieren
     modal:
         send_mail: Möchten Sie diese E-Mail wirklich an %nb% Empfänger senden? Diese Aktion ist endgültig.
+        resend_mail: 'Diese E-Mail erneut an die %nb% fehlerhaften Empfänger senden?'
+        resend_recipient: 'Diese E-Mail erneut an %email% senden?'
         choose_type: Wählen Sie einen Modelltyp aus
     canDelete:
         type_template: Dieser Typ wird von Vorlagen verwendet
@@ -100,6 +102,7 @@ field:
     totalOpened: Öffnungsrate
     sendingRate: Senderate
     mailStatistics: E-Mail-Statistiken
+    sentOnTotal: Gesendet
     html: HTML
     mjml: MJML
     text: Text
@@ -162,7 +165,7 @@ status:
     draft: Entwurf
     sending: Senden
     sent: Gesendet
-    partially_sent: Teilweise gesendet
+    sent_with_errors: Mit Fehlern gesendet
     unsubscribed: Abgemeldet
     cancelled: Abgebrochen
     retry: Erneuter Versuch
@@ -222,6 +225,7 @@ text:
     percentMailSent: '%nb%% gesendet'
     percentMailUnsubscribed: '%nb%% abgemeldet'
     percentMailError: '%nb%% Fehler'
+    mailErrorsTooltip: '%nb% fehlerhafte(r) Empfänger von %total%'
     deleted: Gelöscht
     template:
         type_html: HTML
@@ -250,7 +254,6 @@ modal:
         action:
             delete: Sind Sie sicher, dass Sie dieses Element löschen möchten?
             cancel: Sind Sie sicher, dass Sie den Versand dieser E-Mail abbrechen möchten ?
-            resend: Sind Sie sicher, dass Sie die fehlerhaften Empfänger erneut in die Versandwarteschlange einreihen möchten ?
             batch:
                 resend: Sind Sie sicher, dass Sie die ausgewählten Elemente erneut in die Versandwarteschlange einreihen möchten ?
     message:
