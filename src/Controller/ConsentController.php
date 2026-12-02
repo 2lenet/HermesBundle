@@ -17,10 +17,13 @@ class ConsentController extends AbstractController
     ) {
     }
 
+    // Lowest priority: `/consent/{email}/{token}` would otherwise catch the back office paths
+    // (`/consent/show/{id}`, `/consent/edit/{id}`...).
     #[Route(
         '/consent/{email}/{token}',
         name: 'consent_manage',
         methods: ['GET'],
+        priority: -1,
     )]
     public function manage(string $email, string $token): Response
     {
