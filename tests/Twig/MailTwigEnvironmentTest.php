@@ -13,6 +13,7 @@ use Twig\Extension\AbstractExtension;
 use Twig\RuntimeLoader\FactoryRuntimeLoader;
 use Twig\Sandbox\SecurityNotAllowedFilterError;
 use Twig\Sandbox\SecurityNotAllowedFunctionError;
+use Twig\TemplateWrapper;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
 
@@ -162,5 +163,42 @@ class MailTwigEnvironmentTest extends TestCase
         $twig->checkTemplate("{{ constant('PHP_VERSION') }}");
 
         $this->addToAssertionCount(1);
+    }
+
+    public function testCheckTemplateDoesNotCompileContentWithoutTwigSyntax(): void
+    {
+        $compilations = new \ArrayObject();
+        $twig = $this->compilationCountingEnvironment($compilations);
+
+        $twig->checkTemplate("Hello,\nyour booking is confirmed.");
+
+        self::assertCount(0, $compilations);
+    }
+
+    public function testCheckTemplateCompilesContentWithTwigSyntax(): void
+    {
+        $compilations = new \ArrayObject();
+        $twig = $this->compilationCountingEnvironment($compilations);
+
+        $twig->checkTemplate('Hello {{ name }}');
+
+        self::assertCount(1, $compilations);
+    }
+
+    private function compilationCountingEnvironment(\ArrayObject $compilations): MailTwigEnvironment
+    {
+        return new class ($compilations) extends MailTwigEnvironment {
+            public function __construct(private \ArrayObject $compilations)
+            {
+                parent::__construct([], MailSecurityPolicyFactory::create());
+            }
+
+            public function createTemplate(string $template, ?string $name = null): TemplateWrapper
+            {
+                $this->compilations->append($template);
+
+                return parent::createTemplate($template, $name);
+            }
+        };
     }
 }

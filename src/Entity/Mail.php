@@ -9,6 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Contracts\TemplateInterface;
 use Lle\HermesBundle\Repository\MailRepository;
+use Lle\HermesBundle\Validator as HermesAssert;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: MailRepository::class)]
@@ -63,6 +64,7 @@ class Mail implements MultiTenantInterface
     #[ORM\Column(type: 'string', length: 1024)]
     #[Assert\NotBlank]
     #[Assert\Length(max: 1024)]
+    #[HermesAssert\TwigSyntax]
     protected ?string $subject = null;
 
     #[ORM\Column(type: 'datetime', nullable: true)]
@@ -72,9 +74,11 @@ class Mail implements MultiTenantInterface
     protected ?DateTime $sendAtDate = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
+    #[HermesAssert\TwigSyntax]
     protected ?string $text = null;
 
     #[ORM\Column(type: 'text', nullable: true)]
+    #[HermesAssert\TwigSyntax]
     protected ?string $html = null;
 
     #[ORM\Column(type: 'datetime', nullable: true)]

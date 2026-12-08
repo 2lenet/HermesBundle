@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Lle\HermesBundle\Tests\Validator;
 
-use Lle\HermesBundle\Contracts\TemplateInterface;
+use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Entity\Template;
 use Lle\HermesBundle\Translatable\TranslatableTemplate;
 use Lle\HermesBundle\Twig\MailSecurityPolicyFactory;
@@ -24,22 +24,31 @@ class TemplateTwigFieldsTest extends TestCase
     private const FORBIDDEN = "{{ source('base.html.twig') }}";
 
     /**
-     * @return iterable<string, array{class-string<TemplateInterface>, string}>
+     * The mail is rendered from its own copy of the template, which can be edited by hand.
+     */
+    private const RENDERED_FIELDS = [
+        Template::class => ['subject', 'senderName', 'html', 'text'],
+        TranslatableTemplate::class => ['subject', 'senderName', 'html', 'text'],
+        Mail::class => ['subject', 'html', 'text'],
+    ];
+
+    /**
+     * @return iterable<string, array{class-string, string}>
      */
     public static function renderedFields(): iterable
     {
-        foreach ([Template::class, TranslatableTemplate::class] as $templateClass) {
-            foreach (['subject', 'senderName', 'html', 'text'] as $field) {
-                yield $templateClass . '::' . $field => [$templateClass, $field];
+        foreach (self::RENDERED_FIELDS as $entityClass => $fields) {
+            foreach ($fields as $field) {
+                yield $entityClass . '::' . $field => [$entityClass, $field];
             }
         }
     }
 
     /**
-     * @param class-string<TemplateInterface> $templateClass
+     * @param class-string $entityClass
      */
     #[DataProvider('renderedFields')]
-    public function testForbiddenConstructIsReportedOnTheField(string $templateClass, string $field): void
+    public function testForbiddenConstructIsReportedOnTheField(string $entityClass, string $field): void
     {
         $validator = Validation::createValidatorBuilder()
             ->enableAttributeMapping()
@@ -49,9 +58,9 @@ class TemplateTwigFieldsTest extends TestCase
                 ),
             ]))
             ->getValidator();
-        $template = new $templateClass();
+        $entity = new $entityClass();
 
-        $violations = $validator->validatePropertyValue($template, $field, self::FORBIDDEN);
+        $violations = $validator->validatePropertyValue($entity, $field, self::FORBIDDEN);
 
         self::assertCount(1, $violations);
         self::assertSame((new TwigSyntax())->forbiddenMessage, $violations->get(0)->getMessageTemplate());

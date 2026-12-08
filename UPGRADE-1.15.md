@@ -71,13 +71,21 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
   supported (the application runtime loader is kept).
 - **Objects are no longer readable.** Mail data are stored as JSON, so this only concerns code passing objects to
   `MailTemplater` directly: pass arrays instead.
+- **`range()` is not allowed.** Use the `..` operator (`{% for i in 1..3 %}`), or allow `range` again with
+  `lle_hermes.mail_twig.sandbox.allowed_functions`.
+- **Project extensions may depend on the application environment.** An extension listed in
+  `lle_hermes.mail_twig.extensions` that receives `Twig\Environment` closes a cycle (twig → `HermesExtension` →
+  `MailTwigEnvironment` → your extension → twig). TwigBundle adds extensions with `addExtension()` calls, so the
+  container resolves it; do not inject `HermesExtension` or `MailTwigEnvironment` in the constructor of a service
+  that `twig` needs to be built.
 - **`MailBuilder`, `HermesExtension` and `TwigSyntaxValidator` receive `MailTwigEnvironment`.** If you decorate or
   extend them, inject `Lle\HermesBundle\Twig\MailTwigEnvironment` (service `lle_hermes.mail_twig`) rather than
   `Twig\Environment`.
 - **Your own rendering of template strings must use `MailTwigEnvironment`.** A preview or a custom templater still
   built on the application `Twig\Environment` keeps the 1.x exposure.
 - **`TwigSyntaxValidator` checks with the mail environment without rendering**: it no longer runs the template (no
-  database query, no data needed). It now also applies to `subject` and `senderName`, and reports a forbidden
+  database query, no data needed). It now also applies to `subject` and `senderName` of templates, and to the
+  `subject`, `html` and `text` of mails (a mail edited by hand from the back office is checked when saved). It reports a forbidden
   construct with its own message (`validator.twig_syntax.forbidden`). Errors that only happen at rendering — an
   unknown route given to `url()`, for instance — are no longer reported when saving, but on the recipient when sending.
   Its constructor now requires `MailTwigEnvironment`.

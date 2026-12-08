@@ -11,7 +11,10 @@ Security release: mail templates can no longer reach the application through Twi
 - `MailTwigEnvironment`: keep the application runtime loader, so that project extensions using a runtime class work;
   `checkTemplate()` checks a template against the sandbox without running it.
 - `TwigSyntaxValidator`: check with the mail environment without running the template, report forbidden constructs,
-  validate `subject` and `senderName` too.
+  validate `subject` and `senderName` too, and the `subject`, `html` and `text` of mails.
+- Sandbox: `range()` is no longer allowed by default (the `..` operator stays available).
+- `MailTwigEnvironment::checkTemplate()`: skip content without Twig delimiter, so that the audit of a large mail table
+  does not compile (and keep in memory) every plain text.
 - Back office: a template that cannot be rendered shows `Template error: …` instead of a server error
   (`MailPreviewTemplater`, returned by `lle_hermes_get_templater`).
 - Add the `lle:hermes:check-templates` command: lists templates, template translations and mails not sent yet that
