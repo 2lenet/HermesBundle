@@ -29,7 +29,8 @@ class MailSecurityPolicyFactoryTest extends TestCase
             '{% elseif stay.nights == 1 %}{{ stay.room|lower }}',
             '{% else %}-{% endif %}{% endfor %}',
             "{{ booking.arrival|date('d/m/Y') }} {{ booking.note|default('none') }} {{ stays|length }} ",
-            "{{ amount|format_currency('EUR', locale='fr') }} {{ html|raw }} {{ name }}",
+            // `en`: the only locale of the Intl polyfill, used when the intl extension is missing.
+            "{{ amount|format_currency('EUR', locale='en') }} {{ html|raw }} {{ name }}",
         ]);
 
         $result = $twig->createTemplate($template)->render([
@@ -40,7 +41,7 @@ class MailSecurityPolicyFactoryTest extends TestCase
             'name' => 'Tom & Co',
         ]);
 
-        self::assertSame("SUITEeco06/11/2026 none 2 12,50\u{a0}€ <b>ok</b> Tom &amp; Co", $result);
+        self::assertSame("SUITEeco06/11/2026 none 2 €12.50 <b>ok</b> Tom &amp; Co", $result);
     }
 
     public function testAllowsUsualTests(): void
