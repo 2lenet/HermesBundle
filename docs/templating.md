@@ -37,11 +37,8 @@ On top of that, every template is **sandboxed**: only the following constructs a
 | --- | --- |
 | Tags | `if` (with `elseif` / `else`), `for`, `set` |
 | Filters | `abs`, `capitalize`, `date`, `default`, `e`, `escape`, `first`, `format`, `join`, `keys`, `last`, `length`, `lower`, `merge`, `nl2br`, `number_format`, `raw`, `replace`, `reverse`, `round`, `slice`, `split`, `striptags`, `title`, `trim`, `upper`, `url_encode`, `format_currency`, `format_date`, `format_datetime`, `format_number`, `format_time`, `trans` |
-| Functions | `date`, `max`, `min`, `path`, `url`, `hermes_has_consent` |
+| Functions | `date`, `max`, `min`, `range` (also needed by the `..` operator), `path`, `url`, `hermes_has_consent` |
 | Tests | `defined`, `empty`, `null`/`none`, `even`, `odd`, `same as`, `divisible by`, `iterable`, `true`… (all but `constant`) |
-
-`range()` is not allowed: a large range would block the sending worker or the dashboard. The `..` operator
-(`{% for i in 1..3 %}`) is not a function and stays available: keep its bounds small.
 
 Mail data are stored as JSON, so every key you pass is readable (`{{ booking.reference }}`). Calling a method or
 reading a property of an **object** is refused.

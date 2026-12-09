@@ -63,13 +63,14 @@ class MailSecurityPolicyFactoryTest extends TestCase
         $template->render([]);
     }
 
-    public function testRefusesRange(): void
+    public function testAllowsRangeFunctionAndOperator(): void
     {
         $twig = $this->sandboxedEnvironment();
 
-        $this->expectException(SecurityNotAllowedFunctionError::class);
+        $result = $twig->createTemplate('{% for index in range(1, 3) %}{{ index }}{% endfor %}{{ (4..5)|join }}')
+            ->render([]);
 
-        $twig->checkTemplate('{% for index in range(1, 3) %}{{ index }}{% endfor %}');
+        self::assertSame('12345', $result);
     }
 
     public function testRefusesFiltersOutsideTheList(): void

@@ -32,8 +32,8 @@ class MailSecurityPolicyFactory
     ];
 
     public const DEFAULT_FUNCTIONS = [
-        // twig/twig (not `range`: a large range blocks the sending worker or the dashboard)
-        'date', 'max', 'min',
+        // twig/twig (`range` also allows the `..` operator)
+        'date', 'max', 'min', 'range',
         // symfony/twig-bridge
         'path', 'url',
         // lle/hermes-bundle

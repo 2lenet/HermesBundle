@@ -12,7 +12,6 @@ Security release: mail templates can no longer reach the application through Twi
   `checkTemplate()` checks a template against the sandbox without running it.
 - `TwigSyntaxValidator`: check with the mail environment without running the template, report forbidden constructs,
   validate `subject` and `senderName` too, and the `subject`, `html` and `text` of mails.
-- Sandbox: `range()` is no longer allowed by default (the `..` operator stays available).
 - `MailTwigEnvironment::checkTemplate()`: skip content without Twig delimiter, so that the audit of a large mail table
   does not compile (and keep in memory) every plain text.
 - Back office: a template that cannot be rendered shows `Template error: …` instead of a server error

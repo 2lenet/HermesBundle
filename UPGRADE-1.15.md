@@ -71,8 +71,6 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
   supported (the application runtime loader is kept).
 - **Objects are no longer readable.** Mail data are stored as JSON, so this only concerns code passing objects to
   `MailTemplater` directly: pass arrays instead.
-- **`range()` is not allowed.** Use the `..` operator (`{% for i in 1..3 %}`), or allow `range` again with
-  `lle_hermes.mail_twig.sandbox.allowed_functions`.
 - **Project extensions may depend on the application environment.** An extension listed in
   `lle_hermes.mail_twig.extensions` that receives `Twig\Environment` closes a cycle (twig → `HermesExtension` →
   `MailTwigEnvironment` → your extension → twig). TwigBundle adds extensions with `addExtension()` calls, so the
