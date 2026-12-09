@@ -51,6 +51,7 @@ class MailCrudConfig extends AbstractCrudConfig
         $statistics = Field::new('totalToSend')
             ->setTemplate('@LleHermes/layout/_mail_statistics.html.twig')
             ->setLabel('field.mailStatistics');
+        $typeTemplate = Field::new('template.typeTemplate.label')->setLabel('field.typetemplate');
         $recipients = Field::new('countRecipients')->setSortable(false);
         $sendingDate = Field::new('sendingDate');
         $sendAtDate = Field::new('sendAtDate');
@@ -111,6 +112,7 @@ class MailCrudConfig extends AbstractCrudConfig
 
         return [
             $subject,
+            $typeTemplate,
             $recipients,
             $sendAtDate,
             $sendingDate,

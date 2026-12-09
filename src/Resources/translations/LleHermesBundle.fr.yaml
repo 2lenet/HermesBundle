@@ -69,6 +69,7 @@ tab:
     linkOpening: Liens ouverts
     errors: Erreurs
     attached_files: Pièces jointes
+    all: Tous
 
 export:
     csv: Csv
@@ -262,5 +263,6 @@ modal:
 validator:
     twig_syntax:
         error: Le modèle présente des erreurs de syntaxe
+        forbidden: "Le modèle utilise une instruction non autorisée : {{ error }}"
     required_field:
         error: Ce champ est requis.

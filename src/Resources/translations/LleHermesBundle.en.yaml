@@ -69,6 +69,7 @@ tab:
     linkOpening: Opened links
     errors: Errors
     attached_files: Attached files
+    all: All
 
 export:
     csv: Csv
@@ -262,5 +263,6 @@ modal:
 validator:
     twig_syntax:
         error: The template has syntax errors
+        forbidden: "The template uses a forbidden instruction: {{ error }}"
     required_field:
         error: This field is required.

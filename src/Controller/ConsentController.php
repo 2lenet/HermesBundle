@@ -3,6 +3,7 @@
 namespace Lle\HermesBundle\Controller;
 
 use Lle\HermesBundle\Entity\Consent;
+use Lle\HermesBundle\Routing\RouteRequirement;
 use Lle\HermesBundle\Service\ConsentManager;
 use Lle\HermesBundle\Service\ConsentTokenManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,9 +18,11 @@ class ConsentController extends AbstractController
     ) {
     }
 
+    // The email requirement keeps this route off the back office paths (`/consent/show/{id}`...).
     #[Route(
         '/consent/{email}/{token}',
         name: 'consent_manage',
+        requirements: ['email' => RouteRequirement::EMAIL],
         methods: ['GET'],
     )]
     public function manage(string $email, string $token): Response

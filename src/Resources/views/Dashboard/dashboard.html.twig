@@ -10,6 +10,27 @@
         </div>
     </div>
 
+    {% block dashboard_tabs %}
+        {% if has_type_templates %}
+            <ul class="nav nav-tabs mb-3">
+                <li class="nav-item">
+                    <a class="nav-link {{ current_type is null ? 'active' }}"
+                       href="{{ path('lle_hermes_dashboard') }}">
+                        {{ 'tab.all'|trans({}, 'LleHermesBundle') }}
+                    </a>
+                </li>
+                {% for typeTemplate in type_templates %}
+                    <li class="nav-item">
+                        <a class="nav-link {{ current_type and current_type.id == typeTemplate.id ? 'active' }}"
+                           href="{{ path('lle_hermes_dashboard', {'type': typeTemplate.id}) }}">
+                            {{ typeTemplate.label }}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endblock %}
+
     {{ include('@LleHermes/Dashboard/_pager.html.twig') }}
 
     <div class="row my-2">
@@ -56,5 +77,7 @@
         {% endfor %}
     </div>
 
-    {{ include('@LleHermes/Dashboard/_pager.html.twig') }}
+    {% if total > 0 %}
+        {{ include('@LleHermes/Dashboard/_pager.html.twig') }}
+    {% endif %}
 {% endblock %}
