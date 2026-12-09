@@ -33,7 +33,7 @@ class MailTemplateAuditor
         Mail::STATUS_DRAFT,
         Mail::STATUS_SENDING,
         Mail::STATUS_ERROR,
-        Mail::STATUS_PARTIALLY_SENT,
+        Mail::STATUS_SENT_WITH_ERRORS,
     ];
 
     /** Mails read at once: the table may hold a lot of mails in error. */

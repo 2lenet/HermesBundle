@@ -12,7 +12,9 @@
         aria-valuemin="0" aria-valuemax="100"
         title="{{ 'text.percentMailSent'|trans({'%nb%': mail.percentSent}, 'LleHermesBundle') }}"
     >
-        {{ mail.percentSent }}%
+        {% if mail.percentSent >= 10 %}
+            {{ mail.percentSent }}%
+        {% endif %}
     </div>
 
     <div
@@ -22,7 +24,7 @@
         aria-valuemin="0" aria-valuemax="100"
         title="{{ 'text.percentMailUnsubscribed'|trans({'%nb%': mail.percentUnsubscribed}, 'LleHermesBundle') }}"
     >
-        {% if mail.percentUnsubscribed == 100 %}
+        {% if mail.percentUnsubscribed >= 10 %}
             {{ mail.percentUnsubscribed }}%
         {% endif %}
     </div>
@@ -34,7 +36,7 @@
         aria-valuemin="0" aria-valuemax="100"
         title="{{ 'text.percentMailError'|trans({'%nb%': mail.percentError}, 'LleHermesBundle') }}"
     >
-        {% if mail.percentError == 100 %}
+        {% if mail.percentError >= 10 %}
             {{ mail.percentError }}%
         {% endif %}
     </div>

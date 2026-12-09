@@ -45,13 +45,15 @@
                         </a>
                         <div class="card-body">
                             <div class="row">
-                                <div class="col-6 p-2">
-                                    {% block mail_statistics %}
-                                        {% include '@LleHermes/layout/_mail_statistics.html.twig' with {'mail': mail} %}
-                                    {% endblock %}
-                                    {% include '@LleHermes/layout/status.html.twig' with {'status': mail.status, 'position': 'end'} %}
+                                <div class="col-12 px-2 pt-2 d-flex align-items-start justify-content-between">
+                                    <div>
+                                        {% block mail_statistics %}
+                                            {% include '@LleHermes/layout/_mail_statistics.html.twig' with {'mail': mail} %}
+                                        {% endblock %}
+                                    </div>
+                                    {% include '@LleHermes/crud/mail/_status.html.twig' with {'mail': mail} %}
                                 </div>
-                                <div class="col-6 p-2">
+                                <div class="col-12 p-2">
                                     <div class="progress"
                                          title="{{ 'title.totalOpened'|trans({}, 'LleHermesBundle') }}">
                                         <div class="progress-bar bg-success" role="progressbar"

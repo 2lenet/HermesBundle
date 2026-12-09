@@ -10,7 +10,7 @@ action:
     resend: Resend
     cancel: Cancel
     batch:
-        resend: Bulk resend
+        resend: Resend
 
 crudit:
     action: Actions
@@ -54,6 +54,8 @@ crud:
         copy_for_tenant: Copy for personalization
     modal:
         send_mail: Do you really want to send this email to %nb% recipients? This action is final.
+        resend_mail: 'Resend this mail to the %nb% recipient(s) in error?'
+        resend_recipient: 'Resend this mail to %email%?'
         choose_type: Choose a template type
     canDelete:
         type_template: This type is used by templates
@@ -101,6 +103,7 @@ field:
     totalOpened: Opening rate
     sendingRate: Sending rate
     mailStatistics: Mail statistics
+    sentOnTotal: Sent
     html: HTML
     mjml: MJML
     text: Text
@@ -163,7 +166,7 @@ status:
     draft: Draft
     sending: Sending
     sent: Sent
-    partially_sent: Partially sent
+    sent_with_errors: Sent with errors
     unsubscribed: Unsubscribed
     cancelled: Cancelled
     retry: Retry
@@ -223,6 +226,7 @@ text:
     percentMailSent: '%nb%% sent'
     percentMailUnsubscribed: '%nb%% unsubscribed'
     percentMailError: '%nb%% errors'
+    mailErrorsTooltip: '%nb% recipient(s) in error out of %total%'
     deleted: Deleted
     template:
         type_html: HTML
@@ -251,7 +255,6 @@ modal:
         action:
             delete: Are you sure you want to delete this item?
             cancel: Are you sure you want to cancel sending this mail ?
-            resend: Are you sure you want to requeue the recipients in error for sending ?
             batch:
                 resend: Are you sure you want to requeue the selected items for sending ?
     message:

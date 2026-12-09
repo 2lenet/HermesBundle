@@ -1,4 +1,5 @@
 <span
-    class="badge {% if position is defined %}float-{{ position }}{% endif %} {% if status == 'error' or status == 'cancelled' %}bg-danger{% elseif status == 'partially_sent' %}bg-warning{% elseif status == 'resent' %}bg-secondary{% else %}bg-primary{% endif %}">
+    class="badge {% if position is defined and position %}float-{{ position }}{% endif %} {% if status == 'error' or status == 'cancelled' %}bg-danger{% elseif status == 'sent_with_errors' %}bg-warning{% elseif status == 'resent' %}bg-secondary{% else %}bg-primary{% endif %}"
+    {% if title is defined and title %}title="{{ title }}"{% endif %}>
     {{ ('status.' ~ status)|trans({}, 'LleHermesBundle') }}
 </span>

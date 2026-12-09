@@ -225,7 +225,7 @@ class Sender
             if ($mail->getTotalError() === $totalRecipientsToSend) {
                 $mail->setStatus(Mail::STATUS_ERROR);
             } elseif ($totalRecipientsSent === $totalRecipientsToSend) {
-                $mail->setStatus($mail->getTotalError() > 0 ? Mail::STATUS_PARTIALLY_SENT : Mail::STATUS_SENT);
+                $mail->setStatus($mail->getTotalError() > 0 ? Mail::STATUS_SENT_WITH_ERRORS : Mail::STATUS_SENT);
             }
         }
 

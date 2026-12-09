@@ -23,3 +23,10 @@ Security release: mail templates can no longer reach the application through Twi
   other recipients of the mail.
 - `MailTemplater`: restore the strictness of the given environment after rendering instead of forcing it on in debug.
 - Require `twig/twig` ^3.28.
+- Mails: the status of a mail sent with at least one recipient in error is renamed from `partially_sent` to
+  `sent_with_errors` ("Sent with errors"); add `Mail::STATUS_SENT_WITH_ERRORS` and deprecate
+  `Mail::STATUS_PARTIALLY_SENT`, kept as its alias.
+  See [UPGRADE-1.15.md](UPGRADE-1.15.md#mail-status-partially_sent-renamed-to-sent_with_errors).
+- Back office: "Sent" column (sent / to send), tooltip on the "Sent with errors" badge, confirmation modals before a
+  resend.
+- Require `2lenet/crudit-bundle` 1.21.4 or later.

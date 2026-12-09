@@ -12,6 +12,27 @@ template when it was saved.
 [Mail templating](docs/templating.md#allowed-twig-sandbox) and
 [Configuration](docs/configuration.md#mail-templates-twig-environment).
 
+## Crudit 1.21.4 or later required
+
+The bundle now requires `2lenet/crudit-bundle` 1.21.4 or later (the menu uses `LinkElement::setTranslationDomain()`).
+
+## Mail status `partially_sent` renamed to `sent_with_errors`
+
+The status of a mail sent with at least one recipient in error is now `sent_with_errors`
+(displayed "Sent with errors"). The constant `Mail::STATUS_SENT_WITH_ERRORS` is added; `Mail::STATUS_PARTIALLY_SENT`
+is kept as a deprecated alias of it (same value, `sent_with_errors`) and will be removed in 2.0. The translation key
+`status.partially_sent` is replaced by `status.sent_with_errors`.
+
+When deploying, update the mails already stored with the old status (before running `lle:hermes:check-templates`
+below, which looks for `sent_with_errors` mails):
+
+```sql
+UPDATE lle_hermes_mail SET status = 'sent_with_errors' WHERE status = 'partially_sent';
+```
+
+In your own code, replace `Mail::STATUS_PARTIALLY_SENT` by `Mail::STATUS_SENT_WITH_ERRORS`, and the string
+`'partially_sent'` (not covered by the alias) by `'sent_with_errors'`.
+
 ## Before upgrading: list what your templates use
 
 1.15 is a minor version: a project requiring `^1.x` receives it with a plain `composer update`. Run the check below
@@ -50,7 +71,7 @@ bin/console lle:hermes:check-templates
 ```
 
 It checks templates, template translations and mails that may still be sent (`draft`, `sending`, `error`,
-`partially_sent`) without rendering them, prints the refused fields with the reason and exits with a failure code if
+`sent_with_errors`) without rendering them, prints the refused fields with the reason and exits with a failure code if
 any. Mails sharing the same content (most of them reuse the content of their template) are reported once, with their
 number of occurrences; mails are read by batches, so the command can run on a large `lle_hermes_mail` table. Fix them,
 or allow the construct, until it succeeds.
