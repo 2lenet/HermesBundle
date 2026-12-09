@@ -3,6 +3,7 @@
 namespace Lle\HermesBundle\Controller;
 
 use Lle\HermesBundle\Entity\Consent;
+use Lle\HermesBundle\Routing\RouteRequirement;
 use Lle\HermesBundle\Service\ConsentManager;
 use Lle\HermesBundle\Service\ConsentTokenManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,13 +18,12 @@ class ConsentController extends AbstractController
     ) {
     }
 
-    // Lowest priority: `/consent/{email}/{token}` would otherwise catch the back office paths
-    // (`/consent/show/{id}`, `/consent/edit/{id}`...).
+    // The email requirement keeps this route off the back office paths (`/consent/show/{id}`...).
     #[Route(
         '/consent/{email}/{token}',
         name: 'consent_manage',
+        requirements: ['email' => RouteRequirement::EMAIL],
         methods: ['GET'],
-        priority: -1,
     )]
     public function manage(string $email, string $token): Response
     {

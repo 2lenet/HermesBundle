@@ -6,6 +6,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Lle\HermesBundle\Entity\TypeTemplate;
 use Lle\HermesBundle\Repository\TypeTemplateRepository;
 use Lle\HermesBundle\Repository\UnsubscribeEmailRepository;
+use Lle\HermesBundle\Routing\RouteRequirement;
 use Lle\HermesBundle\Service\UnsubscribeManager;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,14 +24,14 @@ class UnsubscribeController extends AbstractController
     ) {
     }
 
-    // Lowest priority: with its optional type, this route would otherwise catch
+    // The email requirement keeps this route, with its optional type, off
     // `/unsubscribe/confirm/{email}/{token}` and `/unsubscribe/cancel/{email}/{token}`.
     #[Route(
         '/unsubscribe/{email}/{token}/{type}',
         name: 'unsubscribe',
+        requirements: ['email' => RouteRequirement::EMAIL],
         defaults: ['type' => null],
         methods: ['GET'],
-        priority: -1,
     )]
     public function unsubscribe(
         string $email,

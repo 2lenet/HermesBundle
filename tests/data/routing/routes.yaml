@@ -1,0 +1,12 @@
+# Routing of an application importing the bundle, with a catch-all route (CMS style) declared last.
+app_home:
+    path: /
+
+hermes:
+    resource: '../../../src/Resources/config/routes.yaml'
+    prefix: /hermes
+
+app_page:
+    path: /{slug}
+    requirements:
+        slug: .+
