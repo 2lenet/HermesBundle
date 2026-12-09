@@ -22,6 +22,8 @@ class Mail implements MultiTenantInterface
     public const STATUS_SENDING = 'sending';
     public const STATUS_SENT = 'sent';
     public const STATUS_SENT_WITH_ERRORS = 'sent_with_errors';
+    /** @deprecated since 1.15, use STATUS_SENT_WITH_ERRORS */
+    public const STATUS_PARTIALLY_SENT = self::STATUS_SENT_WITH_ERRORS;
     public const STATUS_CANCELLED = 'cancelled';
     public const STATUS_ERROR = 'error';
 
