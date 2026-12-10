@@ -23,3 +23,9 @@ Security release: mail templates can no longer reach the application through Twi
   other recipients of the mail.
 - `MailTemplater`: restore the strictness of the given environment after rendering instead of forcing it on in debug.
 - Require `twig/twig` ^3.28.
+- Require `2lenet/crudit-bundle` ^1.23 (CSRF on the Crudit routes, HTML of CKEditor filtered by HTMLPurifier).
+- Mail HTML edited with CKEditor (templates, personalized templates, mails): new `MailHtmlType`, which keeps the HTML
+  as written (`sanitize: false`), also for translatable templates. Crudit 1.23 would otherwise remove the `<style>`,
+  the Twig between table rows and the `href="{{ link }}"` of the templates.
+- Mail delete (`MailController::delete()`): POST only, and the CSRF token is checked before the attachments are
+  deleted.

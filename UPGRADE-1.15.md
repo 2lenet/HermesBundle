@@ -93,6 +93,12 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
   deprecation; 2.0 will require `MailTwigEnvironment`.
 - **Template errors are not retried** and no longer put the whole mail in `error`: only the failing recipient is.
 - **`twig/twig` ^3.28 is required** (strict sandbox policy).
+- **`2lenet/crudit-bundle` ^1.23 is required.** Upgrade Crudit with Hermes and follow its
+  [UPGRADE-1.23](https://github.com/2lenet/CruditBundle/blob/main/UPGRADE-1.23.md) (CSRF protection to enable…).
+  The mail HTML fields use `MailHtmlType`: Crudit does not filter their HTML. A form of your own editing mail HTML
+  with `CKEditorType` must use `MailHtmlType` (or `'sanitize' => false`), or Crudit will strip the template.
+- **The mail delete only accepts POST with the `crudit` CSRF token**, as the other Crudit deletes. A link written by
+  hand to `/mail/delete/{id}` must use `data-crudit-post`.
 
 ## Temporary escape hatch
 

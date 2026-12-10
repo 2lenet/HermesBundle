@@ -134,9 +134,11 @@ class MailController extends AbstractCrudController
         return $this->traitShow($request, $mail);
     }
 
-    #[Route('/delete/{id}')]
+    #[Route('/delete/{id}', methods: ['POST'])]
     public function delete(Request $request): Response
     {
+        // the attachments are deleted before traitDelete(), which checks the token: check it first
+        $this->denyAccessUnlessCsrfValid($request);
         $this->denyAccessUnlessGranted('ROLE_HERMES_MAIL_DELETE');
 
         /** @var Mail $mail */

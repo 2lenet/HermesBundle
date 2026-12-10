@@ -2,10 +2,10 @@
 
 namespace Lle\HermesBundle\Form;
 
-use Lle\CruditBundle\Form\Type\CKEditorType;
 use Lle\CruditBundle\Form\Type\GroupType;
 use Lle\HermesBundle\Entity\Template;
 use Lle\HermesBundle\Entity\TypeTemplate;
+use Lle\HermesBundle\Form\Type\MailHtmlType;
 use Lle\HermesBundle\Form\Type\MjmlType;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -78,7 +78,7 @@ class TemplateType extends AbstractType
 
         switch ($templateType) {
             case Template::TYPE_CKEDITOR:
-                $this->addTranslatable($builder, 'html', CKEditorType::class, [
+                $this->addTranslatable($builder, 'html', MailHtmlType::class, [
                     'label' => 'field.html',
                     'translation_domain' => 'LleHermesBundle',
                     'attr' => ['rows' => 20, 'class' => 'col-md-12'],
