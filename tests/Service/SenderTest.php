@@ -253,14 +253,14 @@ class SenderTest extends TestCase
             'main sent, cc in error' => [
                 Recipient::STATUS_SENT,
                 [Recipient::STATUS_ERROR, Recipient::STATUS_ERROR],
-                Mail::STATUS_PARTIALLY_SENT,
+                Mail::STATUS_SENT_WITH_ERRORS,
                 1,
                 2,
             ],
             'main in error, cc sent' => [
                 Recipient::STATUS_ERROR,
                 [Recipient::STATUS_SENT, Recipient::STATUS_SENT],
-                Mail::STATUS_PARTIALLY_SENT,
+                Mail::STATUS_SENT_WITH_ERRORS,
                 2,
                 1,
             ],

@@ -55,7 +55,10 @@ class MailCrudConfig extends AbstractCrudConfig
         $recipients = Field::new('countRecipients')->setSortable(false);
         $sendingDate = Field::new('sendingDate');
         $sendAtDate = Field::new('sendAtDate');
-        $status = Field::new('status')->setTemplate('@LleHermes/crud/_status.html.twig');
+        $status = Field::new('status')->setTemplate('@LleHermes/crud/mail/_status.html.twig');
+        $sentOnTotal = Field::new('totalSended')
+            ->setTemplate('@LleHermes/crud/mail/_sent_on_total.html.twig')
+            ->setLabel('field.sentOnTotal');
         $openingRate = Field::new('percentOpened')
             ->setTemplate('@LleHermes/layout/_percent.html.twig')
             ->setLabel('field.totalOpened');
@@ -113,6 +116,7 @@ class MailCrudConfig extends AbstractCrudConfig
             $recipients,
             $sendAtDate,
             $sendingDate,
+            $sentOnTotal,
             $status,
         ];
     }
@@ -218,7 +222,7 @@ class MailCrudConfig extends AbstractCrudConfig
             ->setDisplayIf((fn(Mail $mail) => $mail->canBeResent()))
             ->setRole('ROLE_HERMES_MAIL_RESEND')
             ->setCssClass('btn btn-warning btn-sm')
-            ->setConfirmModal(true);
+            ->setModal('@LleHermes/modal/_confirm_resend_mail.html.twig');
 
         return $actions;
     }
@@ -275,7 +279,7 @@ class MailCrudConfig extends AbstractCrudConfig
             ->setDisplayIf((fn(Mail $mail) => $mail->canBeResent()))
             ->setRole('ROLE_HERMES_MAIL_RESEND')
             ->setCssClass('btn btn-warning btn-sm ms-1')
-            ->setConfirmModal(true);
+            ->setModal('@LleHermes/modal/_confirm_resend_mail.html.twig');
 
         $actions[CrudConfigInterface::ACTION_DELETE] = $parentActions[CrudConfigInterface::ACTION_DELETE];
 

@@ -10,7 +10,7 @@ action:
     resend: Renvoyer
     cancel: Annuler
     batch:
-        resend: Renvoyer massivement
+        resend: Renvoyer
 
 crudit:
     action: Actions
@@ -54,6 +54,8 @@ crud:
         copy_for_tenant: Copier pour personnalier
     modal:
         send_mail: Voulez-vous vraiment envoyer cet email à %nb% destinataires ? Cette action est définitive.
+        resend_mail: 'Renvoyer ce mail aux %nb% destinataire(s) en erreur ?'
+        resend_recipient: 'Renvoyer ce mail à %email% ?'
         choose_type: Choisissez un type de modèle
     canDelete:
         type_template: Ce type est utilisé par des templates
@@ -102,6 +104,7 @@ field:
     totalOpened: Taux d'ouverture
     sendingRate: Taux d'envoi
     mailStatistics: Statistiques du mail
+    sentOnTotal: Envoyés
     html: HTML
     mjml: MJML
     text: Texte
@@ -163,7 +166,7 @@ status:
     draft: Brouillon
     sending: En cours
     sent: Envoyé
-    partially_sent: Partiellement envoyé
+    sent_with_errors: Envoyé avec erreurs
     unsubscribed: Désinscrit
     cancelled: Annulé
     retry: Nouvelle tentative
@@ -223,6 +226,7 @@ text:
     percentMailSent: '%nb%% envoyés'
     percentMailUnsubscribed: '%nb%% désinscrits'
     percentMailError: '%nb%% erreurs'
+    mailErrorsTooltip: '%nb% destinataire(s) en erreur sur %total%'
     deleted: 'Supprimé'
     template:
         type_html: HTML
@@ -251,7 +255,6 @@ modal:
         action:
             delete: Êtes-vous sûr de vouloir supprimer cet élément ?
             cancel: Êtes-vous sûr de vouloir annnuler l'envoi de ce mail ?
-            resend: Êtes-vous sûr de vouloir renvoyer les destinataires en erreur dans la pile d'envoi ?
             batch:
                 resend: Êtes-vous sûr de vouloir renvoyer les éléments sélectionnés dans la pile d'envoi ?
     message:
