@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnClearEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Event\PostRemoveEventArgs;
+use Doctrine\ORM\Event\PreFlushEventArgs;
 use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Entity\Template;
@@ -76,6 +77,53 @@ class MailAttachmentListenerTest extends TestCase
         $listener->preRemove(new PreRemoveEventArgs($mail, $entityManager));
         $listener->postRemove(new PostRemoveEventArgs($mail, $entityManager));
         $listener->onClear(new OnClearEventArgs($entityManager));
+        $listener->postFlush(new PostFlushEventArgs($entityManager));
+    }
+
+    public function testAFailedFlushDeletesNothingAtTheNextFlush(): void
+    {
+        $attachmentService = $this->createMock(AttachmentService::class);
+        $attachmentService->method('getAttachmentPath')->willReturn(self::ATTACHMENT_PATH);
+        $attachmentService->expects($this->never())->method('delete');
+        $listener = new MailAttachmentListener($attachmentService);
+        $mail = new Mail();
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+
+        // the commit fails after postRemove: rollback, no postFlush
+        $listener->preRemove(new PreRemoveEventArgs($mail, $entityManager));
+        $listener->postRemove(new PostRemoveEventArgs($mail, $entityManager));
+        // next flush, the mail is still in the database
+        $listener->preFlush(new PreFlushEventArgs($entityManager));
+        $listener->postFlush(new PostFlushEventArgs($entityManager));
+    }
+
+    public function testAMailRemovedBeforeTheFlushIsDeletedByIt(): void
+    {
+        $attachmentService = $this->createMock(AttachmentService::class);
+        $attachmentService->method('getAttachmentPath')->willReturn(self::ATTACHMENT_PATH);
+        $attachmentService->expects($this->once())->method('delete')->with(self::ATTACHMENT_PATH);
+        $listener = new MailAttachmentListener($attachmentService);
+        $mail = new Mail();
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+
+        $listener->preRemove(new PreRemoveEventArgs($mail, $entityManager));
+        $listener->preFlush(new PreFlushEventArgs($entityManager));
+        $listener->postRemove(new PostRemoveEventArgs($mail, $entityManager));
+        $listener->postFlush(new PostFlushEventArgs($entityManager));
+    }
+
+    public function testAResetForgetsTheRemovedMails(): void
+    {
+        $attachmentService = $this->createMock(AttachmentService::class);
+        $attachmentService->method('getAttachmentPath')->willReturn(self::ATTACHMENT_PATH);
+        $attachmentService->expects($this->never())->method('delete');
+        $listener = new MailAttachmentListener($attachmentService);
+        $mail = new Mail();
+        $entityManager = $this->createStub(EntityManagerInterface::class);
+
+        $listener->preRemove(new PreRemoveEventArgs($mail, $entityManager));
+        $listener->postRemove(new PostRemoveEventArgs($mail, $entityManager));
+        $listener->reset();
         $listener->postFlush(new PostFlushEventArgs($entityManager));
     }
 

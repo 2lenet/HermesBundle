@@ -99,8 +99,11 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
   with `CKEditorType` must use `MailHtmlType` (or `'sanitize' => false`), or Crudit will strip the template.
 - **The mail delete only accepts POST with the `crudit` CSRF token**, as the other Crudit deletes. A link written by
   hand to `/mail/delete/{id}` must use `data-crudit-post`.
-- **The attachments of a mail are deleted with the mail** (`MailAttachmentListener`, Doctrine `postFlush`), wherever it
-  is deleted. A project which deleted them itself after removing a mail can drop that code.
+- **The attachment directory of a mail is deleted with the mail** (`MailAttachmentListener`, once the flush is
+  committed), for any `EntityManager::remove()` of a mail. A project which deleted it itself after removing a mail can
+  drop that code. A purge of mails by a DQL or SQL `DELETE` does not trigger it: keep deleting the directories there.
+  The `EntityFile` attachments (`mail_attached_file`) are not deleted with the mail: `lle:hermes:delete_attachments`
+  still does it.
 - **The HTML previews are in an `<iframe sandbox>`**: the scripts of a template do not run there. A project which
   overrides these templates should add the attribute.
 

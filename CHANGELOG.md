@@ -29,8 +29,11 @@ Security release: mail templates can no longer reach the application through Twi
   the Twig between table rows and the `href="{{ link }}"` of the templates.
 - Mail delete (`MailController::delete()`): POST only, with the CSRF token checked by Crudit (an expired token gives
   a message, not a 403 page).
-- Mail attachments: deleted by `MailAttachmentListener` once the mail is deleted in the database, no longer by the
-  controller before the delete. A refused delete (mail being sent, voter...) no longer loses them, and any delete of a
-  mail (command, code of the project) removes them too. `AttachmentService::getAttachmentPath()` is public.
+- Mail attachment directory (`mail-<id>/`, `AttachmentService::deleteAttachements()`): deleted by
+  `MailAttachmentListener` once the mail is deleted through `EntityManager::remove()` and the flush is committed, no
+  longer by the controller before the delete. A refused delete (mail being sent, voter...) or a failed flush keeps
+  it. A DQL or SQL `DELETE` of mails does not trigger it. The attachments stored by entity-file-bundle (`EntityFile`
+  of `mail_attached_file`) are still not deleted with the mail, as before. `AttachmentService::getAttachmentPath()`
+  is public.
 - Back-office previews of the mail HTML (`crud/_html.html.twig`, `crud/_template_html.html.twig`): the iframe is
   `sandbox`, the scripts of a template no longer run with the origin of the back-office.
