@@ -99,6 +99,10 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
   with `CKEditorType` must use `MailHtmlType` (or `'sanitize' => false`), or Crudit will strip the template.
 - **The mail delete only accepts POST with the `crudit` CSRF token**, as the other Crudit deletes. A link written by
   hand to `/mail/delete/{id}` must use `data-crudit-post`.
+- **The attachments of a mail are deleted with the mail** (`MailAttachmentListener`, Doctrine `postFlush`), wherever it
+  is deleted. A project which deleted them itself after removing a mail can drop that code.
+- **The HTML previews are in an `<iframe sandbox>`**: the scripts of a template do not run there. A project which
+  overrides these templates should add the attribute.
 
 ## Temporary escape hatch
 

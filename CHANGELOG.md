@@ -27,5 +27,10 @@ Security release: mail templates can no longer reach the application through Twi
 - Mail HTML edited with CKEditor (templates, personalized templates, mails): new `MailHtmlType`, which keeps the HTML
   as written (`sanitize: false`), also for translatable templates. Crudit 1.23 would otherwise remove the `<style>`,
   the Twig between table rows and the `href="{{ link }}"` of the templates.
-- Mail delete (`MailController::delete()`): POST only, and the CSRF token is checked before the attachments are
-  deleted.
+- Mail delete (`MailController::delete()`): POST only, with the CSRF token checked by Crudit (an expired token gives
+  a message, not a 403 page).
+- Mail attachments: deleted by `MailAttachmentListener` once the mail is deleted in the database, no longer by the
+  controller before the delete. A refused delete (mail being sent, voter...) no longer loses them, and any delete of a
+  mail (command, code of the project) removes them too. `AttachmentService::getAttachmentPath()` is public.
+- Back-office previews of the mail HTML (`crud/_html.html.twig`, `crud/_template_html.html.twig`): the iframe is
+  `sandbox`, the scripts of a template no longer run with the origin of the back-office.

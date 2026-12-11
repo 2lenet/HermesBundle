@@ -25,11 +25,13 @@ class MailHtmlFieldTest extends TestCase
 {
     private const string HTML_FIELD = 'html';
 
-    public static function provideForms(): iterable
+    /**
+     * The forms of the templates, which can be translatable.
+     */
+    public static function provideTranslatableForms(): iterable
     {
         $template = new Template();
         $template->setType(Template::TYPE_CKEDITOR);
-        $mail = (new Mail())->setTemplate($template);
 
         yield 'template' => [static fn(bool $translatable) => new TemplateType($translatable), $template];
         yield 'personalized template' => [
@@ -39,7 +41,19 @@ class MailHtmlFieldTest extends TestCase
             ),
             $template,
         ];
-        yield 'mail' => [static fn(bool $translatable) => new MailType(), $mail];
+    }
+
+    /**
+     * The forms of the templates, and the one of the mails, which is never translatable.
+     */
+    public static function provideForms(): iterable
+    {
+        yield from self::provideTranslatableForms();
+
+        $template = new Template();
+        $template->setType(Template::TYPE_CKEDITOR);
+
+        yield 'mail' => [static fn() => new MailType(), (new Mail())->setTemplate($template)];
     }
 
     #[DataProvider('provideForms')]
@@ -50,7 +64,7 @@ class MailHtmlFieldTest extends TestCase
         $this->assertSame(MailHtmlType::class, $htmlField['type']);
     }
 
-    #[DataProvider('provideForms')]
+    #[DataProvider('provideTranslatableForms')]
     public function testTheTranslatableHtmlFieldIsNotFiltered(callable $newForm, object $data): void
     {
         $htmlField = $this->buildHtmlField($newForm(true, $this), $data);
