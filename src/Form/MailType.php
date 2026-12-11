@@ -2,8 +2,8 @@
 
 namespace Lle\HermesBundle\Form;
 
-use Lle\CruditBundle\Form\Type\CKEditorType;
 use Lle\HermesBundle\Entity\Template;
+use Lle\HermesBundle\Form\Type\MailHtmlType;
 use Lle\HermesBundle\Form\Type\MjmlType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -23,7 +23,7 @@ class MailType extends AbstractType
 
         switch ($templateType) {
             case Template::TYPE_CKEDITOR:
-                $builder->add('html', CKEditorType::class, [
+                $builder->add('html', MailHtmlType::class, [
                     'label' => false,
                     'config' => ['toolbar' => 'full'],
                     'attr' => [

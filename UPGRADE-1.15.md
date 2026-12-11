@@ -12,9 +12,10 @@ template when it was saved.
 [Mail templating](docs/templating.md#allowed-twig-sandbox) and
 [Configuration](docs/configuration.md#mail-templates-twig-environment).
 
-## Crudit 1.21.4 or later required
+## Crudit ^1.23 required
 
-The bundle now requires `2lenet/crudit-bundle` 1.21.4 or later (the menu uses `LinkElement::setTranslationDomain()`).
+The bundle now requires `2lenet/crudit-bundle` ^1.23: the menu uses `LinkElement::setTranslationDomain()` (1.21.4), and
+the Crudit routes are protected by a CSRF token (1.23, see [Behaviour changes](#behaviour-changes)).
 
 ## Mail status `partially_sent` renamed to `sent_with_errors`
 
@@ -114,6 +115,19 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
   deprecation; 2.0 will require `MailTwigEnvironment`.
 - **Template errors are not retried** and no longer put the whole mail in `error`: only the failing recipient is.
 - **`twig/twig` ^3.28 is required** (strict sandbox policy).
+- **`2lenet/crudit-bundle` ^1.23 is required.** Upgrade Crudit with Hermes and follow its
+  [UPGRADE-1.23](https://github.com/2lenet/CruditBundle/blob/main/UPGRADE-1.23.md) (CSRF protection to enable…).
+  The mail HTML fields use `MailHtmlType`: Crudit does not filter their HTML. A form of your own editing mail HTML
+  with `CKEditorType` must use `MailHtmlType` (or `'sanitize' => false`), or Crudit will strip the template.
+- **The mail delete only accepts POST with the `crudit` CSRF token**, as the other Crudit deletes. A link written by
+  hand to `/mail/delete/{id}` must use `data-crudit-post`.
+- **The attachment directory of a mail is deleted with the mail** (`MailAttachmentListener`, once the flush is
+  committed), for any `EntityManager::remove()` of a mail. A project which deleted it itself after removing a mail can
+  drop that code. A purge of mails by a DQL or SQL `DELETE` does not trigger it: keep deleting the directories there.
+  The `EntityFile` attachments (`mail_attached_file`) are not deleted with the mail: `lle:hermes:delete_attachments`
+  still does it.
+- **The HTML previews are in an `<iframe sandbox>`**: the scripts of a template do not run there. A project which
+  overrides these templates should add the attribute.
 
 ## Temporary escape hatch
 

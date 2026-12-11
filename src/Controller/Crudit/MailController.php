@@ -134,7 +134,7 @@ class MailController extends AbstractCrudController
         return $this->traitShow($request, $mail);
     }
 
-    #[Route('/delete/{id}')]
+    #[Route('/delete/{id}', methods: ['POST'])]
     public function delete(Request $request): Response
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_MAIL_DELETE');
@@ -148,8 +148,8 @@ class MailController extends AbstractCrudController
             return $this->redirectToRoute($this->config->getRootRoute() . '_index');
         }
 
-        $this->attachmentService->deleteAttachements($mail);
-
+        // traitDelete() checks the token, the role on the mail and Mail::canDelete(); the attachments go with the
+        // mail (MailAttachmentListener), never when the delete is refused
         return $this->traitDelete($request);
     }
 

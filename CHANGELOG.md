@@ -29,4 +29,17 @@ Security release: mail templates can no longer reach the application through Twi
   See [UPGRADE-1.15.md](UPGRADE-1.15.md#mail-status-partially_sent-renamed-to-sent_with_errors).
 - Back office: "Sent" column (sent / to send), tooltip on the "Sent with errors" badge, confirmation modals before a
   resend.
-- Require `2lenet/crudit-bundle` 1.21.4 or later.
+- Require `2lenet/crudit-bundle` ^1.23 (CSRF on the Crudit routes, HTML of CKEditor filtered by HTMLPurifier).
+- Mail HTML edited with CKEditor (templates, personalized templates, mails): new `MailHtmlType`, which keeps the HTML
+  as written (`sanitize: false`), also for translatable templates. Crudit 1.23 would otherwise remove the `<style>`,
+  the Twig between table rows and the `href="{{ link }}"` of the templates.
+- Mail delete (`MailController::delete()`): POST only, with the CSRF token checked by Crudit (an expired token gives
+  a message, not a 403 page).
+- Mail attachment directory (`mail-<id>/`, `AttachmentService::deleteAttachements()`): deleted by
+  `MailAttachmentListener` once the mail is deleted through `EntityManager::remove()` and the flush is committed, no
+  longer by the controller before the delete. A refused delete (mail being sent, voter...) or a failed flush keeps
+  it. A DQL or SQL `DELETE` of mails does not trigger it. The attachments stored by entity-file-bundle (`EntityFile`
+  of `mail_attached_file`) are still not deleted with the mail, as before. `AttachmentService::getAttachmentPath()`
+  is public.
+- Back-office previews of the mail HTML (`crud/_html.html.twig`, `crud/_template_html.html.twig`): the iframe is
+  `sandbox`, the scripts of a template no longer run with the origin of the back-office.

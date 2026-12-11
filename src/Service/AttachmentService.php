@@ -57,7 +57,7 @@ class AttachmentService
         $this->delete($path);
     }
 
-    protected function getAttachmentPath(Mail $mail): string
+    public function getAttachmentPath(Mail $mail): string
     {
         $attachmentsDir = $this->rootDir . $this->attachmentsPath . self::ATTACHMENTS_DIR;
         $path = sprintf($attachmentsDir, $mail->getId());
