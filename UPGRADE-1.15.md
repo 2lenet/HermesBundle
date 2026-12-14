@@ -142,6 +142,27 @@ put the source in the markup of the page. The compiled `src/Resources/public/app
 
 `MjmlType` now takes a `TranslatorInterface` in its constructor (autowired). Subclasses must pass it.
 
+## Tracking URLs are signed
+
+The opening pixel (`mail_opened`) and the redirection of the links (`statistics`) were public routes whose only
+parameters were database ids: anyone could walk through them and read the target of every link, including personal ones
+(check-in, offers, password reset...). The mails now carry a signature (`s`, HMAC of the ids made with `app_secret`),
+a link that does not belong to the mail of the recipient gives a 404. The `fallback` parameter (the target followed when
+the link or the recipient no longer exists) is kept but covered by the signature: an unsigned `fallback` is never
+followed, so the old mails (unsigned) give a 404 instead of a redirection when their link was purged.
+
+The mails sent before the upgrade have no signature, so their URLs are still accepted. Once they are no longer opened,
+refuse them:
+
+```yaml
+lle_hermes:
+    tracking:
+        legacy_links_until: '2027-03-31'
+```
+
+Until then, the unsigned URLs keep the old weakness. Changing `app_secret` invalidates the signed URLs already sent.
+`MailBuilder` and `StatisticsController` take a `TrackingUrlSigner` (autowired); subclasses must pass it.
+
 ## Temporary escape hatch
 
 ```yaml

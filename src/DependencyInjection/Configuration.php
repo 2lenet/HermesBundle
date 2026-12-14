@@ -14,6 +14,23 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  */
 class Configuration implements ConfigurationInterface
 {
+    /**
+     * An environment placeholder is resolved later, so it cannot be checked here.
+     */
+    private static function isDay(mixed $value): bool
+    {
+        if (!is_string($value)) {
+            return false;
+        }
+        if (str_starts_with($value, '%')) {
+            return true;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $date !== false && $date->format('Y-m-d') === $value;
+    }
+
     public function getConfigTreeBuilder(): TreeBuilder
     {
         $treeBuilder = new TreeBuilder('lle_hermes');
@@ -82,6 +99,22 @@ class Configuration implements ConfigurationInterface
             ->end()
             ->booleanNode('translatable_mail')
                 ->defaultTrue()
+            ->end()
+            ->arrayNode('tracking')
+                ->info('Public tracking URLs of the mails (opening pixel, link redirection).')
+                ->addDefaultsIfNotSet()
+                ->children()
+                    ->scalarNode('legacy_links_until')
+                        ->info('Last day (Y-m-d) the URLs of the mails sent before the signature existed are accepted. '
+                            . 'Null: always. Such a URL has no signature: whoever finds it can read the other links '
+                            . 'of the mail.')
+                        ->defaultNull()
+                        ->validate()
+                            ->ifTrue(static fn (mixed $value): bool => $value !== null && !self::isDay($value))
+                            ->thenInvalid('"%s" is not a day: use the Y-m-d format, or null.')
+                        ->end()
+                    ->end()
+                ->end()
             ->end()
             ->arrayNode('mail_twig')
                 ->info('Twig environment used to render mail templates written from the back office.')

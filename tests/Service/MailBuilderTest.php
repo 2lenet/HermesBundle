@@ -4,6 +4,7 @@ namespace App\Tests\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Lle\EntityFileBundle\Service\EntityFileLoader;
+use Lle\HermesBundle\Entity\Link;
 use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Entity\Recipient;
 use Lle\HermesBundle\Entity\Template;
@@ -11,8 +12,10 @@ use Lle\HermesBundle\Entity\TypeTemplate;
 use Lle\HermesBundle\Service\ConsentManager;
 use Lle\HermesBundle\Service\ConsentTokenManager;
 use Lle\HermesBundle\Service\MailBuilder;
+use Lle\HermesBundle\Service\TrackingUrlSigner;
 use Lle\HermesBundle\Service\UnsubscribeManager;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
@@ -283,6 +286,79 @@ class MailBuilderTest extends TestCase
         $this->assertStringContainsString('Bonjour Somia', (string)$email->getTextBody());
         $this->assertStringNotContainsString('<p>', (string)$email->getTextBody());
         $this->assertStringNotContainsString('p {}', (string)$email->getTextBody());
+    }
+
+    /**
+     * Audit S1/S5: the tracking URLs carry a signature of their ids, which covers the fallback URL.
+     */
+    public function testTrackingUrlsAreSignedAndTheFallbackIsPartOfTheSignature(): void
+    {
+        $signer = new TrackingUrlSigner(new ParameterBag(['lle_hermes.app_secret' => 'secret']));
+
+        $template = (new Template())->setLibelle('mail')->setSubject('mail')->setCode('MAIL')
+            ->setSenderEmail('mail@2le.net')->setStatistics(true);
+        $mail = (new Mail())->setId(7)->setTemplate($template)->setSubject('')->setText('')
+            ->setHtml('<p><a href="https://example.test/a?x=1&amp;y=2">go</a></p>')
+            ->setStatus(Mail::STATUS_SENDING);
+        $recipient = (new Recipient())->setId(12)->setToEmail('recipient@2le.net')
+            ->setStatus(Recipient::STATUS_SENDING);
+        $recipient->setMail($mail);
+
+        $repository = $this->createStub(\Doctrine\ORM\EntityRepository::class);
+        $repository->method('findOneBy')->willReturn(null);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repository);
+        $em->method('persist')->willReturnCallback(static function (object $entity): void {
+            if ($entity instanceof Link) {
+                $entity->setId(34);
+            }
+        });
+
+        $generated = [];
+        $router = $this->createStub(RouterInterface::class);
+        $router->method('getContext')->willReturn(new \Symfony\Component\Routing\RequestContext());
+        $router->method('generate')->willReturnCallback(
+            static function (string $name, array $parameters) use (&$generated): string {
+                $generated[$name] = $parameters;
+
+                return 'https://app.test/' . $name;
+            },
+        );
+
+        $consentManager = $this->createStub(ConsentManager::class);
+        $consentManager->method('hasConsent')->willReturn(true);
+        $consentTokenManager = $this->createStub(ConsentTokenManager::class);
+        $consentTokenManager->method('getToken')->willReturn('token');
+
+        $builder = new MailBuilder(
+            $em,
+            new ParameterBag([
+                'lle_hermes.app_secret' => 'secret',
+                'lle_hermes.app_domain' => 'app.test',
+                'lle_hermes.bounce_user' => 'bounce@2le.net',
+                'lle_hermes.root_dir' => '/tmp',
+            ]),
+            $router,
+            new Environment($this->createStub(LoaderInterface::class)),
+            $this->createStub(EntityFileLoader::class),
+            $consentManager,
+            $consentTokenManager,
+            $this->createStub(UnsubscribeManager::class),
+            null,
+            $signer,
+        );
+        $builder->buildMail($mail, $recipient);
+
+        $this->assertSame(
+            [
+                'recipient' => 12,
+                'link' => 34,
+                'fallback' => 'https://example.test/a?x=1&y=2',
+                's' => $signer->signLink(12, 34, 'https://example.test/a?x=1&y=2'),
+            ],
+            $generated['statistics'],
+        );
+        $this->assertSame(['recipient' => 12, 's' => $signer->signOpening(12)], $generated['mail_opened']);
     }
 
     private function buildMailWithContent(

@@ -22,6 +22,7 @@ use Twig\Environment;
 class MailBuilder
 {
     protected readonly HtmlToTextConverterInterface $htmlToTextConverter;
+    protected readonly TrackingUrlSigner $trackingUrlSigner;
 
     public function __construct(
         protected readonly EntityManagerInterface $em,
@@ -33,8 +34,10 @@ class MailBuilder
         protected readonly ConsentTokenManager $consentTokenManager,
         protected readonly UnsubscribeManager $unsubscribeManager,
         ?HtmlToTextConverterInterface $htmlToTextConverter = null,
+        ?TrackingUrlSigner $trackingUrlSigner = null,
     ) {
         $this->htmlToTextConverter = $htmlToTextConverter ?? new HtmlToTextConverter();
+        $this->trackingUrlSigner = $trackingUrlSigner ?? new TrackingUrlSigner($parameters);
     }
 
     /**
@@ -168,7 +171,10 @@ class MailBuilder
     {
         $route = $this->router->generate(
             'mail_opened',
-            ['recipient' => $recipient->getId()],
+            [
+                'recipient' => $recipient->getId(),
+                TrackingUrlSigner::PARAMETER => $this->trackingUrlSigner->signOpening((int)$recipient->getId()),
+            ],
             UrlGeneratorInterface::ABSOLUTE_URL
         );
 
@@ -198,12 +204,18 @@ class MailBuilder
                         $this->em->flush();
                     }
 
+                    $target = htmlspecialchars_decode($matches[2]);
                     $route = $this->router->generate(
                         'statistics',
                         [
                             'recipient' => $recipient->getId(),
                             'link' => $link->getId(),
-                            'fallback' => htmlspecialchars_decode($matches[2]),
+                            'fallback' => $target,
+                            TrackingUrlSigner::PARAMETER => $this->trackingUrlSigner->signLink(
+                                (int)$recipient->getId(),
+                                (int)$link->getId(),
+                                $target,
+                            ),
                         ],
                         UrlGeneratorInterface::ABSOLUTE_URL
                     );

@@ -45,3 +45,9 @@ Security release: mail templates can no longer reach the application through Twi
   `sandbox`, the scripts of a template no longer run with the origin of the back-office.
 - MJML editor: the MJML source no longer runs as markup of the edit page (stored XSS), and `MjmlType` validates what the
   editor posts. See [UPGRADE-1.15.md](UPGRADE-1.15.md#mjml-editor-the-source-comes-from-the-data-mjml-attribute).
+- Tracking URLs (`statistics`, `mail_opened`): signed with a HMAC of the ids (`TrackingUrlSigner`, `s` parameter, made
+  with `app_secret`). The link must belong to the mail of the recipient and a refused request is a 404. The `fallback`
+  parameter (target followed when the link no longer exists) was an open redirect: it is now covered by the signature,
+  an unsigned one is never followed. The URLs of the mails already sent have no signature and stay valid until the
+  day set in `lle_hermes.tracking.legacy_links_until` (always, by default).
+  See [UPGRADE-1.15.md](UPGRADE-1.15.md#tracking-urls-are-signed).

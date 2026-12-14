@@ -43,6 +43,22 @@ class ConfigurationTest extends TestCase
         self::assertTrue($this->process(['menu_separator' => true])['menu_separator']);
     }
 
+    public function testUnsignedTrackingUrlsAreAcceptedForeverByDefault(): void
+    {
+        self::assertNull($this->process()['tracking']['legacy_links_until']);
+        self::assertSame(
+            '2027-03-31',
+            $this->process(['tracking' => ['legacy_links_until' => '2027-03-31']])['tracking']['legacy_links_until'],
+        );
+    }
+
+    public function testTheLegacyDayMustBeADay(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process(['tracking' => ['legacy_links_until' => '31/03/2027']]);
+    }
+
     public function testMenuIconsAcceptBooleans(): void
     {
         self::assertFalse($this->process(['menu_icons' => false])['menu_icons']);
