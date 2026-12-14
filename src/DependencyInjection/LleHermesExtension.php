@@ -73,6 +73,7 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('lle_hermes.root_dir', $processedConfig['root_dir']);
         $container->setParameter('lle_hermes.attachment_path', $processedConfig['attachment_path']);
         $container->setParameter('lle_hermes.upload_path', $processedConfig['upload_path']);
+        $container->setParameter('lle_hermes.max_base64_images', $processedConfig['max_base64_images']);
         $container->setParameter('lle_hermes.app_secret', $processedConfig['app_secret']);
         $container->setParameter('lle_hermes.app_domain', $processedConfig['app_domain']);
         $container->setParameter('lle_hermes.bounce_host', $processedConfig['bounce_host']);

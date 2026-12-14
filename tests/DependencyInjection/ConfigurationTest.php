@@ -121,6 +121,12 @@ class ConfigurationTest extends TestCase
         $this->process(['bounce_encryption' => 'starttls']);
     }
 
+    public function testTheNumberOfHostedBase64Images(): void
+    {
+        self::assertSame(20, $this->process()['max_base64_images']);
+        self::assertSame(100, $this->process(['max_base64_images' => 100])['max_base64_images']);
+    }
+
     public function testTheMaxRangeOfMailTemplates(): void
     {
         self::assertSame(10000, $this->process()['mail_twig']['max_range']);

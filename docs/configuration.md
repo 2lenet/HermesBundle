@@ -210,6 +210,7 @@ All keys live under the `lle_hermes` root in `config/packages/lle_hermes.yaml`:
 | `bounce_verp` | bool | no | `false` | Sign the return path of the mails (`bounce+r<id>.<signature>@domain`) and only accept the bounces that carry it. Needs a mailbox that accepts `+tag` addresses. See [bounce.md](bounce.md). |
 | `attachment_path` | string | no | `/data/hermes/attachments/` | Filesystem path where attachments are stored. |
 | `upload_path` | string | no | `/upload/images/` | Path where images decoded from base64 are written. |
+| `max_base64_images` | int | no | `20` | Most base64 images hosted for one mail (each one at most 5 MB, png, jpeg or gif). The others stay in the HTML, where some mail clients do not show them. `0` hosts none. |
 | `menu_icons` | bool | no | `true` | Show icons in the Crudit menu entries. |
 | `menu_icon_style` | `image`\|`fontawesome` | no | `image` | Icon shown when `menu_icons` is on: the Hermes logo on every entry (default, unchanged), or the Hermes logo (PNG) on the main entry and one Font Awesome icon per sub-entry. |
 | `menu_separator` | bool | no | `false` | Add a separator above the Hermes entry in the Crudit menu, displayed only when the menu is (same role). |

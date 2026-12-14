@@ -99,3 +99,11 @@ Security release: mail templates can no longer reach the application through Twi
   claimed `Original-Recipient` is cleaned and validated, the stored content is cut to 10 000 characters, and the
   subject is tested before it is read.
   See [UPGRADE-1.15.md](UPGRADE-1.15.md#bounce-mailbox).
+- Statistics: only the `http(s)` links are rewritten to count the clicks, not `mailto:`, `tel:` or `#anchors`. The
+  consent still only commands the opening pixel.
+- Images in base64 (`MailBuilder::attachBase64Img()`): only a real png, jpeg or gif of 5 MB at most is written (name:
+  sha-256 of the content, extension of the real type), `max_base64_images` (20 by default) images per mail at most, the upload directory is created
+  and a write that fails is no longer ignored. What does not pass stays in the HTML. A huge image no longer empties
+  the HTML of the mail.
+- Back-office previews: the `<iframe>` of the mail and template HTML has `csp` (no remote resource) and
+  `referrerpolicy="no-referrer"`: the remote images of a mail are not shown in the preview.

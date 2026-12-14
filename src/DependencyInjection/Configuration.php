@@ -43,6 +43,12 @@ class Configuration implements ConfigurationInterface
             ->scalarNode('attachment_path')
                 ->defaultValue('/data/hermes/attachments/')
             ->end()
+            ->integerNode('max_base64_images')
+                ->info('Most images written as `data:image/...;base64,` that are hosted for one mail; the others '
+                    . 'stay in the HTML.')
+                ->defaultValue(20)
+                ->min(0)
+            ->end()
             ->scalarNode('upload_path')
                 ->defaultValue('/upload/images/')
             ->end()

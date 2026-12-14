@@ -22,6 +22,9 @@ use Twig\Environment;
 
 class MailBuilder
 {
+    public const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+    public const DEFAULT_MAX_IMAGES = 20;
+
     protected readonly HtmlToTextConverterInterface $htmlToTextConverter;
     protected readonly TrackingUrlSigner $trackingUrlSigner;
     protected readonly BounceReturnPath $bounceReturnPath;
@@ -118,6 +121,7 @@ class MailBuilder
             : $templater->getText();
 
         if ($mail->getTemplate()?->hasStatistics()) {
+            // Only the opening pixel needs the consent of the recipient, not the links that count the clicks.
             if ($hasConsent) {
                 $html = $this->generateReceiptConfirmationLink($html, $recipient);
             }
@@ -194,10 +198,11 @@ class MailBuilder
         return preg_replace_callback(
             '/<a(.*?)href="(.*?)"(.*?)>(.*?)<\/a>/s',
             function ($matches) use ($mail, $recipient) {
+                // Only the web links are counted: not mailto:, tel:, #anchors...
                 if (
-                    !str_contains($matches[2], '/hermes/unsubscribe')
+                    preg_match('#^https?://#i', $matches[2])
+                    && !str_contains($matches[2], '/hermes/unsubscribe')
                     && !str_contains($matches[2], '/hermes/consent')
-                    && $matches[2] !== ''
                 ) {
                     $link = $this->em->getRepository(Link::class)->findOneBy(['mail' => $mail, 'url' => $matches[2]]);
                     if (!$link) {
@@ -233,30 +238,90 @@ class MailBuilder
         );
     }
 
+    /**
+     * The images written in the HTML as `data:image/...;base64,` are hosted under the upload path of the application,
+     * so that the mail does not carry them.
+     *
+     * What is written is only what is an image of the type it says (png, jpeg, gif), of {@see MAX_IMAGE_BYTES} at the
+     * most, and at most `lle_hermes.max_base64_images` per mail ({@see DEFAULT_MAX_IMAGES}): the author of a
+     * template is not trusted to fill the disk or to host anything else under the domain. An image that does not
+     * pass, or that cannot be written, is left in the HTML.
+     */
     public function attachBase64Img(Email $email, string $domain): Email
     {
+        $count = 0;
+        $maxImages = $this->parameters->has('lle_hermes.max_base64_images')
+            ? (int)$this->parameters->get('lle_hermes.max_base64_images')
+            : self::DEFAULT_MAX_IMAGES;
         $html = preg_replace_callback(
-            '/src\s*=\s*"data:image\/(png|jpg|jpeg|gif);base64,(.*?)"/i',
-            function ($matches) use ($domain) {
-                $content = base64_decode($matches[2]);
-                $filename = md5($matches[2]) . '.jpg';
-                /** @var string $rootDir */
-                $rootDir = $this->parameters->get('lle_hermes.root_dir');
+            '/src\s*=\s*"data:image\/(png|jpg|jpeg|gif);base64,([^"]*+)"/i',
+            function ($matches) use ($domain, &$count, $maxImages) {
+                if (++$count > $maxImages) {
+                    return $matches[0];
+                }
+
+                $filename = $this->writeBase64Image($matches[2]);
+                if ($filename === null) {
+                    return $matches[0];
+                }
+
                 /** @var string $uploadPath */
                 $uploadPath = $this->parameters->get('lle_hermes.upload_path');
-
-                $filenamePath = $rootDir . '/public' . $uploadPath . $filename;
-                if (!file_exists($filenamePath)) {
-                    file_put_contents($filenamePath, $content);
-                }
 
                 return 'src="https://' . $domain . $uploadPath . $filename . '"';
             },
             (string)$email->getHtmlBody()
         );
 
-        $email->html($html);
+        // preg_replace_callback() gives null when PCRE gives up: the HTML must not be lost for that.
+        if ($html !== null) {
+            $email->html($html);
+        }
 
         return $email;
+    }
+
+    /**
+     * @return string|null the name of the file, null when nothing was written
+     */
+    private function writeBase64Image(string $base64): ?string
+    {
+        // 4 characters of base64 are 3 bytes: refuse before decoding what is too big.
+        if (strlen($base64) > self::MAX_IMAGE_BYTES * 4 / 3 + 4) {
+            return null;
+        }
+
+        $content = base64_decode($base64, true);
+        if ($content === false || $content === '' || strlen($content) > self::MAX_IMAGE_BYTES) {
+            return null;
+        }
+
+        $info = @getimagesizefromstring($content);
+        $extension = match ($info[2] ?? null) {
+            IMAGETYPE_PNG => 'png',
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_GIF => 'gif',
+            default => null,
+        };
+        if ($extension === null) {
+            return null;
+        }
+
+        /** @var string $rootDir */
+        $rootDir = $this->parameters->get('lle_hermes.root_dir');
+        /** @var string $uploadPath */
+        $uploadPath = $this->parameters->get('lle_hermes.upload_path');
+        $directory = $rootDir . '/public' . $uploadPath;
+        $filename = hash('sha256', $content) . '.' . $extension;
+
+        if (!is_dir($directory) && !@mkdir($directory, 0755, true) && !is_dir($directory)) {
+            return null;
+        }
+        $path = $directory . $filename;
+        if (!file_exists($path) && @file_put_contents($path, $content, LOCK_EX) === false) {
+            return null;
+        }
+
+        return $filename;
     }
 }
