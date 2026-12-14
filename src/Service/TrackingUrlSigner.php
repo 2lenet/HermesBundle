@@ -47,7 +47,8 @@ class TrackingUrlSigner
 
     /**
      * @param string $fallback URL written in the `fallback` parameter, signed with the ids: it is only followed when
-     *                         the link of the recipient no longer exists, and only if it is the one written in the mail.
+     *                         the link of the recipient no longer exists, and only if it is the one written in the
+     *                         mail.
      */
     public function signLink(int $recipientId, int $linkId, string $fallback = ''): string
     {

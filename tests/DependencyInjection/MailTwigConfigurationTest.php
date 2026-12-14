@@ -8,6 +8,7 @@ use Lle\HermesBundle\DependencyInjection\LleHermesExtension;
 use Lle\HermesBundle\Service\MailBuilder;
 use Lle\HermesBundle\Twig\HermesConsentExtension;
 use Lle\HermesBundle\Twig\HermesExtension;
+use Lle\HermesBundle\Twig\MailRangeExtension;
 use Lle\HermesBundle\Twig\MailSecurityPolicyFactory;
 use Lle\HermesBundle\Twig\MailTwigEnvironment;
 use Lle\HermesBundle\Validator\TwigSyntaxValidator;
@@ -37,6 +38,7 @@ class MailTwigConfigurationTest extends TestCase
 
         self::assertEquals([
             new Reference(HermesConsentExtension::class),
+            new Reference(MailRangeExtension::class),
             new Reference('twig.extension.routing', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
             new Reference('twig.extension.trans', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
             new Reference('twig.extension.intl', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),

@@ -236,6 +236,40 @@ JavaScript reads), as the Crudit delete does. If your project:
 The tokens of the public confirmations are the ones of the unsubscription and consent links (see above): they stay in
 the URL, which a third party cannot build without them.
 
+## Mail transport: DSN schemes and references
+
+`MailDto::setDsn()` fills `lle_hermes_mail.dsn`, which holds the login and the password of the SMTP account in
+the database, and Hermes gave the value to `Transport::fromDsn()` whatever its scheme: `sendmail://default?command=...`
+ran a command. Now:
+
+- a DSN is only accepted with a scheme of `lle_hermes.dsn_schemes` (`smtp` and `smtps` by default; add the ones you
+  really use: `ses+smtp`...). A mail with another one is not sent (its recipients are in error, without the DSN in the
+  message);
+- a mail can name a transport of the configuration instead, which keeps the password out of the database:
+
+```yaml
+lle_hermes:
+    transports:
+        marketing: '%env(MAILER_DSN_MARKETING)%'
+```
+
+```php
+$mailDto->setDsn('@marketing');
+```
+
+Existing rows keep their plaintext DSN: `UPDATE lle_hermes_mail SET dsn = NULL WHERE status IN (...)` for the mails that
+are done removes the passwords that are no longer needed. A project that builds the DSN itself (from the
+configuration of a tenant...) keeps working with `smtp` and `smtps`, but its credentials stay in the database: declare
+the transports instead, or store only what identifies the account and build the DSN in your own `MailerInterface`.
+
+## Mail templates: `range()` is limited
+
+`{% for i in range(1, 1000000000) %}` in a template written from the back office filled the memory of the process
+that sends the mails. `range()` and `..` are now limited to `lle_hermes.mail_twig.max_range` items (10000 by default);
+a template that asks for more has its recipient in error ("range() is limited to N items"). The limit does not stop
+every loop (nested loops, a string that doubles...): run `lle:hermes:send` with a `memory_limit` and
+`timeout`, and keep the writing of mail templates for people you trust.
+
 ## Temporary escape hatch
 
 ```yaml

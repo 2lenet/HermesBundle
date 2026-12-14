@@ -75,6 +75,36 @@ class ConfigurationTest extends TestCase
         $this->process(['tokens' => ['legacy_md5_until' => '2030/12/31']]);
     }
 
+    public function testAMailDsnIsLimitedToSmtpByDefault(): void
+    {
+        self::assertSame(['smtp', 'smtps'], $this->process()['dsn_schemes']);
+        self::assertSame([], $this->process()['transports']);
+    }
+
+    public function testTransportsAreNamedAndSchemesCanBeAdded(): void
+    {
+        $config = $this->process([
+            'transports' => ['marketing' => 'smtp://u:p@news.example.test'],
+            'dsn_schemes' => ['smtp', 'ses+smtp'],
+        ]);
+
+        self::assertSame(['marketing' => 'smtp://u:p@news.example.test'], $config['transports']);
+        self::assertSame(['smtp', 'ses+smtp'], $config['dsn_schemes']);
+    }
+
+    public function testTheMaxRangeOfMailTemplates(): void
+    {
+        self::assertSame(10000, $this->process()['mail_twig']['max_range']);
+        self::assertSame(50, $this->process(['mail_twig' => ['max_range' => 50]])['mail_twig']['max_range']);
+    }
+
+    public function testTheMaxRangeCannotBeZero(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process(['mail_twig' => ['max_range' => 0]]);
+    }
+
     public function testMenuIconsAcceptBooleans(): void
     {
         self::assertFalse($this->process(['menu_icons' => false])['menu_icons']);

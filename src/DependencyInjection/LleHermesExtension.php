@@ -13,6 +13,7 @@ use Lle\HermesBundle\Service\MailBuilder;
 use Lle\HermesBundle\Translatable\TranslatableTemplate;
 use Lle\HermesBundle\Twig\HermesConsentExtension;
 use Lle\HermesBundle\Twig\HermesExtension;
+use Lle\HermesBundle\Twig\MailRangeExtension;
 use Lle\HermesBundle\Twig\MailSecurityPolicyFactory;
 use Lle\HermesBundle\Twig\MailTwigEnvironment;
 use Lle\HermesBundle\Validator\TwigSyntaxValidator;
@@ -89,6 +90,8 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
             $processedConfig['attachment_nb_days_before_deletion']
         );
         $container->setParameter('lle_hermes.translatable_mail', $processedConfig['translatable_mail']);
+        $container->setParameter('lle_hermes.transports', $processedConfig['transports']);
+        $container->setParameter('lle_hermes.dsn_schemes', $processedConfig['dsn_schemes']);
         $container->setParameter('lle_hermes.tokens_legacy_md5_until', $processedConfig['tokens']['legacy_md5_until']);
         $container->setParameter(
             'lle_hermes.tracking_legacy_links_until',
@@ -122,6 +125,7 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
     /**
      * @param array{
      *     extensions: string[],
+     *     max_range: int,
      *     sandbox: array{
      *         enabled: bool,
      *         allowed_tags: string[],
@@ -132,7 +136,8 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
      */
     private function registerMailTwigEnvironment(ContainerBuilder $container, array $config): void
     {
-        $extensions = [new Reference(HermesConsentExtension::class)];
+        $extensions = [new Reference(HermesConsentExtension::class), new Reference(MailRangeExtension::class)];
+        $container->setParameter('lle_hermes.mail_twig_max_range', $config['max_range']);
         foreach (self::OPTIONAL_MAIL_TWIG_EXTENSIONS as $serviceId) {
             $extensions[] = new Reference($serviceId, ContainerInterface::IGNORE_ON_INVALID_REFERENCE);
         }

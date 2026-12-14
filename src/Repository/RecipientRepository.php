@@ -25,18 +25,23 @@ class RecipientRepository extends ServiceEntityRepository
      */
     public function findRecipientsSending(string $recipientStatus, string $mailStatus, int $limit): array
     {
-        return $this->createQueryBuilder('r')
+        $qb = $this->createQueryBuilder('r');
+
+        // One condition on the recipient, then on its mail (or the mail it is in copy of): the whole is parenthesized,
+        // an `orWhere` after an `andWhere` is read as `A OR B` over the two complete conditions.
+        return $qb
             ->leftJoin('r.mail', 'm')
             ->leftJoin('r.ccMail', 'cc')
-            ->andWhere(
-                '(m.sendAtDate IS NULL OR m.sendAtDate < :now) AND r.status IN (:status_r) AND m.status = :status_m'
-            )
-            ->orWhere(
-                '(m.sendAtDate IS NULL OR m.sendAtDate < :now) AND r.status IN (:status_r) AND cc.status = :status_m'
-            )
+            ->andWhere($qb->expr()->andX(
+                '(m.sendAtDate IS NULL OR m.sendAtDate < :now)',
+                'r.status IN (:status_r)',
+                $qb->expr()->orX('m.status = :status_m', 'cc.status = :status_m'),
+            ))
             ->setParameter('status_r', [$recipientStatus, Recipient::STATUS_RETRY])
             ->setParameter('status_m', $mailStatus)
             ->setParameter('now', new \DateTime())
+            // oldest first: a recipient that fails does not come back before the ones waiting behind it
+            ->orderBy('r.id', 'ASC')
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

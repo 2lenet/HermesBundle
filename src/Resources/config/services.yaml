@@ -8,6 +8,13 @@ services:
         resource: '../../../src/*'
         exclude: '../../../src/{DependencyInjection,Entity,Translatable,Resources,Enum,LleHermesBundle.php}'
 
+    # Only for MailTwigEnvironment: tagged as a twig.extension (autoconfigure), it would replace the `range` of the
+    # whole application
+    Lle\HermesBundle\Twig\MailRangeExtension:
+        autoconfigure: false
+        arguments:
+            - '%lle_hermes.mail_twig_max_range%'
+
     Lle\HermesBundle\Service\Sender:
         arguments:
             - '@doctrine.orm.entity_manager'

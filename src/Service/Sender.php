@@ -14,9 +14,7 @@ use Lle\HermesBundle\Repository\RecipientRepository;
 use Lle\HermesBundle\Repository\UnsubscribeEmailRepository;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
-use Symfony\Component\Mailer\Mailer as SymfonyMailer;
 use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mailer\Transport;
 use Symfony\Component\Mime\Exception\RfcComplianceException;
 use Twig\Error\Error as TwigError;
 
@@ -30,6 +28,8 @@ class Sender
 {
     public const TEMPLATE_ERROR_PREFIX = 'Template error: ';
 
+    protected readonly MailTransportFactory $transportFactory;
+
     public function __construct(
         protected readonly EntityManagerInterface $em,
         protected readonly EmailErrorRepository $emailErrorRepository,
@@ -39,7 +39,9 @@ class Sender
         protected readonly RecipientRepository $recipientRepository,
         protected readonly UnsubscribeEmailRepository $unsubscribeEmailRepository,
         protected readonly ErrorLogger $errorLogger,
+        ?MailTransportFactory $transportFactory = null,
     ) {
+        $this->transportFactory = $transportFactory ?? new MailTransportFactory($parameters);
     }
 
     public function sendAllMails(int $limit = 10): int
@@ -151,12 +153,7 @@ class Sender
     protected function send(Mail $mail, Recipient $recipient, bool $updateSendingDate = true): bool
     {
         try {
-            if ($mail->getDsn()) {
-                $transport = Transport::fromDsn($mail->getDsn());
-                $mailer = new SymfonyMailer($transport);
-            } else {
-                $mailer = $this->mailer;
-            }
+            $mailer = $mail->getDsn() ? $this->transportFactory->getMailer($mail->getDsn()) : $this->mailer;
 
             $mailer->send($this->mailBuilder->buildMail($mail, $recipient));
             $recipient->setStatus(Recipient::STATUS_SENT);
@@ -189,6 +186,14 @@ class Sender
             $recipient->setStatus(Recipient::STATUS_ERROR);
             $this->errorLogger->logError('Generic error with message : ' . $e->getMessage(), $recipient);
             $mail->setStatus(Mail::STATUS_ERROR);
+
+            return false;
+        } catch (\Throwable $e) {
+            // An Error (a type error in a template function, a value that PHP refuses...) is not an Exception: it
+            // would stop the command with the recipient still "sending", and the next run would start again with it,
+            // before every recipient behind it. The mail keeps its status so that its other recipients are sent.
+            $recipient->setStatus(Recipient::STATUS_ERROR);
+            $this->errorLogger->logError('Fatal error with message : ' . $e->getMessage(), $recipient);
 
             return false;
         }

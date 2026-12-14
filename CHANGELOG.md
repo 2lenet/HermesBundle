@@ -81,3 +81,15 @@ Security release: mail templates can no longer reach the application through Twi
   are POST, from a form of their page; their signed token stays in the URL. A prefetch, a link checker or an image tag
   no longer cancels a mail or unsubscribes someone.
   See [UPGRADE-1.15.md](UPGRADE-1.15.md#state-changing-routes-are-post-only).
+- Sending: `Sender::send()` catches `\Throwable`, not only `\Exception`. A template that raises an `Error` (a type
+  error, a value PHP refuses) puts its recipient in error, with the message, and the other recipients of the mail are
+  sent; it used to stop the command with the recipient still "sending", which the next run took again first.
+  `RecipientRepository::findRecipientsSending()` orders by `id` (oldest first), and its conditions are grouped.
+- Mail templates: `range()` and `..` are limited to `lle_hermes.mail_twig.max_range` items (10000 by default), above
+  which the recipient is in error with a template error, instead of filling the memory of the process. The
+  application keeps the `range` of Twig (`MailRangeExtension` is only given to `MailTwigEnvironment`).
+- Mail transport (`Mail::getDsn()`): `MailTransportFactory` accepts a DSN of a scheme of `lle_hermes.dsn_schemes`
+  (`smtp` and `smtps`; `sendmail://default?command=...` ran a command) or the reference `@name` of a transport of
+  `lle_hermes.transports`, whose DSN stays in the configuration and not in the database. A refused transport gives
+  an error without the DSN. The mailer of a DSN is kept during the run, not rebuilt for each recipient.
+  See [UPGRADE-1.15.md](UPGRADE-1.15.md#mail-transport-dsn-schemes-and-references).
