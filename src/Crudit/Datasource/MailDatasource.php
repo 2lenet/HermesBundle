@@ -9,6 +9,7 @@ use Doctrine\ORM\QueryBuilder;
 use Lle\CruditBundle\Datasource\AbstractDoctrineDatasource;
 use Lle\CruditBundle\Datasource\DatasourceParams;
 use Lle\CruditBundle\Filter\FilterState;
+use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Crudit\Datasource\Filterset\MailFilterSet;
 use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Service\MultiTenantManager;
@@ -33,6 +34,20 @@ class MailDatasource extends AbstractDoctrineDatasource
     public function setFilterset(MailFilterSet $filterSet): void
     {
         $this->filterset = $filterSet;
+    }
+
+    /**
+     * The tenant filter of buildQueryBuilder() is not applied by get(), which every show, edit and delete of Crudit
+     * goes through: a resource of another tenant is answered as a resource that does not exist.
+     */
+    public function get($id): ?object
+    {
+        $resource = parent::get($id);
+        if ($resource instanceof MultiTenantInterface && !$this->multiTenantManager->isOwner($resource)) {
+            return null;
+        }
+
+        return $resource;
     }
 
     public function buildQueryBuilder(?DatasourceParams $requestParams): QueryBuilder

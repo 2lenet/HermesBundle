@@ -31,6 +31,7 @@ class MailController extends AbstractCrudController
 {
     use TraitCrudController {
         TraitCrudController::show as traitShow;
+        TraitCrudController::edit as traitEdit;
         TraitCrudController::delete as traitDelete;
     }
 
@@ -112,12 +113,31 @@ class MailController extends AbstractCrudController
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_MAIL_SHOW');
 
+        // a 404, like a mail that does not exist: nothing tells that the mail of another tenant is there
+        if (!$this->multiTenantManager->isOwner($mail)) {
+            throw $this->createNotFoundException();
+        }
+
         $path = $mail->getPathOfAttachement($file);
         if (!$path) {
             return null;
         }
 
         return new BinaryFileResponse($path);
+    }
+
+    #[Route('/edit/{id}')]
+    public function edit(Request $request, $id): Response
+    {
+        $mail = $this->getResource($request, false);
+        if ($mail instanceof Mail && !$this->multiTenantManager->isOwner($mail)) {
+            $this->denyAccessUnlessGranted('ROLE_' . $this->config->getName() . '_EDIT');
+            $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.mail');
+
+            return $this->redirectToRoute($this->config->getRootRoute() . '_index');
+        }
+
+        return $this->traitEdit($request, $id);
     }
 
     #[Route('/show/{id}')]

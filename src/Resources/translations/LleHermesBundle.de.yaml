@@ -241,6 +241,8 @@ flash:
     not_owner:
         email: Keine E-Mail gefunden
         recipient: Kein Empfänger gefunden
+        mail: Keine E-Mail gefunden
+        template: Keine Vorlage gefunden
     no_mail: Keine E-Mail gefunden
     mail_cancelled: Die E-Mail wurde erfolgreich gelöscht
     mail_resent: '%nb% Empfänger werden erneut gesendet'

@@ -40,6 +40,12 @@ class TemplateController extends AbstractCrudController
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_TEMPLATE_DUPLICATE');
 
+        if (!$this->canRead($template)) {
+            $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.template');
+
+            return $this->redirectToRoute('lle_hermes_crudit_template_index');
+        }
+
         $code = $template->getCode() . '_COPY';
 
         if (!$this->templateRepository->findOneBy(['code' => $code])) {
@@ -61,6 +67,12 @@ class TemplateController extends AbstractCrudController
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_TEMPLATE_COPYFORTENANT');
 
+        if (!$this->canRead($template)) {
+            $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.template');
+
+            return $this->redirectToRoute('lle_hermes_crudit_template_index');
+        }
+
         /** @var class-string $tenantClass */
         $tenantClass = $this->multiTenantManager->getTenantClass();
         $tenantId = $this->multiTenantManager->getTenantId();
@@ -80,5 +92,13 @@ class TemplateController extends AbstractCrudController
         $this->addFlash(FlashBrickResponse::SUCCESS, 'flash.copy_for_tenants');
 
         return $this->redirectToRoute('lle_hermes_crudit_personalizedtemplate_index');
+    }
+
+    /**
+     * A global template (no tenant) is the model every tenant copies; the template of a tenant is only for it.
+     */
+    protected function canRead(TemplateInterface $template): bool
+    {
+        return $template->getTenantId() === null || $this->multiTenantManager->isOwner($template);
     }
 }

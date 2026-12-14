@@ -241,6 +241,8 @@ flash:
     not_owner:
         email: Aucun mail trouvé
         recipient: Aucun destinataire trouvé
+        mail: Aucun mail trouvé
+        template: Aucun template trouvé
     no_mail: Aucun mail trouvé
     mail_cancelled: Le mail a bien été annulé
     mail_resent: '%nb% destinataire(s) vont être renvoyés'

@@ -11,6 +11,7 @@ use Lle\CruditBundle\Datasource\DatasourceParams;
 use Lle\CruditBundle\Filter\FilterState;
 use Lle\HermesBundle\Crudit\Datasource\Filterset\RecipientFilterSet;
 use Lle\HermesBundle\Entity\Recipient;
+use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Service\MultiTenantManager;
 use Symfony\Contracts\Service\Attribute\Required;
 
@@ -33,6 +34,20 @@ class RecipientDatasource extends AbstractDoctrineDatasource
     public function setFilterset(RecipientFilterSet $filterSet): void
     {
         $this->filterset = $filterSet;
+    }
+
+    /**
+     * The tenant filter of buildQueryBuilder() is not applied by get(), which every show, edit and delete of Crudit
+     * goes through: a resource of another tenant is answered as a resource that does not exist.
+     */
+    public function get($id): ?object
+    {
+        $resource = parent::get($id);
+        if ($resource instanceof MultiTenantInterface && !$this->multiTenantManager->isOwner($resource)) {
+            return null;
+        }
+
+        return $resource;
     }
 
     public function buildQueryBuilder(?DatasourceParams $requestParams): QueryBuilder

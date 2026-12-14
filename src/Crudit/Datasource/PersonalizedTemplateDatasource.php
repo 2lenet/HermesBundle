@@ -10,6 +10,7 @@ use Lle\CruditBundle\Datasource\AbstractDoctrineDatasource;
 use Lle\CruditBundle\Datasource\DatasourceParams;
 use Lle\CruditBundle\Filter\FilterState;
 use Lle\HermesBundle\Crudit\Datasource\Filterset\TemplateFilterSet;
+use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Service\MultiTenantManager;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Service\Attribute\Required;
@@ -35,6 +36,24 @@ class PersonalizedTemplateDatasource extends AbstractDoctrineDatasource
     public function setFilterset(TemplateFilterSet $filterSet): void
     {
         $this->filterset = $filterSet;
+    }
+
+    /**
+     * The tenant filter of buildQueryBuilder() is not applied by get(), which every show, edit and delete of Crudit
+     * goes through: a resource of another tenant is answered as a resource that does not exist.
+     */
+    public function get($id): ?object
+    {
+        $resource = parent::get($id);
+        if ($resource instanceof MultiTenantInterface && !$this->multiTenantManager->isOwner($resource)) {
+            return null;
+        }
+
+        if ($resource instanceof MultiTenantInterface && $resource->getTenantId() === null) {
+            return null;
+        }
+
+        return $resource;
     }
 
     public function buildQueryBuilder(?DatasourceParams $requestParams): QueryBuilder

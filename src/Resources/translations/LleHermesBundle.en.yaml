@@ -241,6 +241,8 @@ flash:
     not_owner:
         email: No mail found
         recipient: No recipient found
+        mail: No mail found
+        template: No template found
     no_mail: No mail found
     mail_cancelled: The mail has been successfully cancelled
     mail_resent: '%nb% recipient(s) will be resent'
