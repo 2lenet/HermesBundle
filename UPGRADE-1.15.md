@@ -270,6 +270,20 @@ a template that asks for more has its recipient in error ("range() is limited to
 every loop (nested loops, a string that doubles...): run `lle:hermes:send` with a `memory_limit` and
 `timeout`, and keep the writing of mail templates for people you trust.
 
+## Bounce mailbox
+
+`lle:hermes:recover-errors` opened the mailbox with `{host:port/pop3/novalidate-cert}`: the password went through a
+connection that was not required to be encrypted, and the certificate was never checked. Now:
+
+- `bounce_encryption` is `ssl` by default (implicit TLS, usually port 995) and the certificate is verified
+  (`bounce_validate_cert: true`). A server that only speaks plain POP3 on port 110 has to say it:
+  `bounce_encryption: none` (or `tls` for STARTTLS). `MailRecoverer::recoverAll()` and `Pop3Manager::login()` lose their
+  `$ssl` argument, which was not used;
+- `bounce_verp: true` (off by default) signs the return path and refuses the bounces that are not signed, which is the
+  only protection against a message written to the mailbox to block an address. It needs a mailbox that accepts
+  `+tag` addresses. Turn it on once the mails sent before are bounced: those have no signature and stay in the mailbox;
+- the address in a bounce has to be valid (255 characters at most), and `Error::$content` is cut to 10 000 characters.
+
 ## Temporary escape hatch
 
 ```yaml

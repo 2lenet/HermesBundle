@@ -78,6 +78,42 @@ class MailBuilderTest extends TestCase
         $this->assertEquals('bounce@2le.net', $returnPath->getAddress());
     }
 
+    public function testTheReturnPathIsSignedWhenTheBounceSignatureIsOn(): void
+    {
+        $template = (new Template())
+            ->setLibelle('mail')
+            ->setSubject('mail')
+            ->setCode('MAIL')
+            ->setSenderName('mail')
+            ->setSenderEmail('mail@2le.net')
+            ->setText('hi')
+            ->setHtml('hi');
+        $mail = (new Mail())->setId(1)->setTemplate($template)->setSubject('')->setStatus(Mail::STATUS_SENDING);
+        $recipient = (new Recipient())->setId(69)->setToEmail('recipient@2le.net')->setMail($mail);
+        $parameters = new ParameterBag([
+            'lle_hermes.app_secret' => 'secret',
+            'lle_hermes.app_domain' => 'app.test',
+            'lle_hermes.bounce_user' => 'bounce@2le.net',
+            'lle_hermes.bounce_verp' => true,
+            'lle_hermes.root_dir' => '/tmp',
+        ]);
+        $builder = new MailBuilder(
+            $this->createStub(EntityManagerInterface::class),
+            $parameters,
+            $this->createStub(RouterInterface::class),
+            new Environment($this->createStub(LoaderInterface::class)),
+            $this->createStub(EntityFileLoader::class),
+            $this->createStub(ConsentManager::class),
+            $this->createStub(ConsentTokenManager::class),
+            $this->createStub(UnsubscribeManager::class),
+        );
+
+        /** @var Address $returnPath */
+        $returnPath = $builder->buildMail($mail, $recipient)->getReturnPath();
+
+        $this->assertMatchesRegularExpression('/^bounce\+r69\.[0-9a-f]{20}@2le\.net$/', $returnPath->getAddress());
+    }
+
     public function testUnsubscribeLinkContainsTemplateType(): void
     {
         $typeTemplate = new TypeTemplate();

@@ -11,6 +11,7 @@ use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Entity\Recipient;
 use Lle\HermesBundle\Entity\TypeTemplate;
 use Lle\HermesBundle\Exception\NoRecipientException;
+use Lle\HermesBundle\Service\MailError\BounceReturnPath;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
@@ -23,6 +24,7 @@ class MailBuilder
 {
     protected readonly HtmlToTextConverterInterface $htmlToTextConverter;
     protected readonly TrackingUrlSigner $trackingUrlSigner;
+    protected readonly BounceReturnPath $bounceReturnPath;
 
     public function __construct(
         protected readonly EntityManagerInterface $em,
@@ -35,9 +37,11 @@ class MailBuilder
         protected readonly UnsubscribeManager $unsubscribeManager,
         ?HtmlToTextConverterInterface $htmlToTextConverter = null,
         ?TrackingUrlSigner $trackingUrlSigner = null,
+        ?BounceReturnPath $bounceReturnPath = null,
     ) {
         $this->htmlToTextConverter = $htmlToTextConverter ?? new HtmlToTextConverter();
         $this->trackingUrlSigner = $trackingUrlSigner ?? new TrackingUrlSigner($parameters);
+        $this->bounceReturnPath = $bounceReturnPath ?? new BounceReturnPath($parameters);
     }
 
     /**
@@ -102,7 +106,7 @@ class MailBuilder
             ->subject($templater->getSubject());
 
         if ($returnPath) {
-            $email->returnPath($returnPath);
+            $email->returnPath($this->bounceReturnPath->forRecipient($returnPath, $recipient->getId()));
         }
 
         $html = $templater->getHtml();

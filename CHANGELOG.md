@@ -93,3 +93,9 @@ Security release: mail templates can no longer reach the application through Twi
   `lle_hermes.transports`, whose DSN stays in the configuration and not in the database. A refused transport gives
   an error without the DSN. The mailer of a DSN is kept during the run, not rebuilt for each recipient.
   See [UPGRADE-1.15.md](UPGRADE-1.15.md#mail-transport-dsn-schemes-and-references).
+- Bounce mailbox: the connection is `/pop3/ssl` with a verified certificate by default (`bounce_encryption`,
+  `bounce_validate_cert`; it was `/pop3/novalidate-cert`, and the `$ssl` argument of `recoverAll()` did nothing and is
+  removed). `bounce_verp` signs the return path of the mails (`BounceReturnPath`) and only accepts signed bounces. The
+  claimed `Original-Recipient` is cleaned and validated, the stored content is cut to 10 000 characters, and the
+  subject is tested before it is read.
+  See [UPGRADE-1.15.md](UPGRADE-1.15.md#bounce-mailbox).

@@ -92,6 +92,35 @@ class ConfigurationTest extends TestCase
         self::assertSame(['smtp', 'ses+smtp'], $config['dsn_schemes']);
     }
 
+    public function testTheBounceMailboxIsEncryptedAndVerifiedByDefault(): void
+    {
+        $config = $this->process();
+
+        self::assertSame('ssl', $config['bounce_encryption']);
+        self::assertTrue($config['bounce_validate_cert']);
+        self::assertFalse($config['bounce_verp']);
+    }
+
+    public function testTheBounceMailboxCanBeRelaxed(): void
+    {
+        $config = $this->process([
+            'bounce_encryption' => 'tls',
+            'bounce_validate_cert' => false,
+            'bounce_verp' => true,
+        ]);
+
+        self::assertSame('tls', $config['bounce_encryption']);
+        self::assertFalse($config['bounce_validate_cert']);
+        self::assertTrue($config['bounce_verp']);
+    }
+
+    public function testTheBounceEncryptionIsOneOfThree(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process(['bounce_encryption' => 'starttls']);
+    }
+
     public function testTheMaxRangeOfMailTemplates(): void
     {
         self::assertSame(10000, $this->process()['mail_twig']['max_range']);

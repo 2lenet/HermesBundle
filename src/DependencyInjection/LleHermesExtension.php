@@ -79,6 +79,9 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('lle_hermes.bounce_port', $processedConfig['bounce_port']);
         $container->setParameter('lle_hermes.bounce_user', $processedConfig['bounce_user']);
         $container->setParameter('lle_hermes.bounce_password', $processedConfig['bounce_password']);
+        $container->setParameter('lle_hermes.bounce_encryption', $processedConfig['bounce_encryption']);
+        $container->setParameter('lle_hermes.bounce_validate_cert', $processedConfig['bounce_validate_cert']);
+        $container->setParameter('lle_hermes.bounce_verp', $processedConfig['bounce_verp']);
         $container->setParameter('lle_hermes.menu_icons', $processedConfig['menu_icons']);
         $container->setParameter('lle_hermes.menu_icon_style', $processedConfig['menu_icon_style']);
         $container->setParameter('lle_hermes.menu_separator', $processedConfig['menu_separator']);
