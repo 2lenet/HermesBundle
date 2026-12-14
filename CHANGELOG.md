@@ -72,3 +72,12 @@ Security release: mail templates can no longer reach the application through Twi
   `md5(email . type . secret)`. The tokens of the mails already sent still work, until the day set in
   `lle_hermes.tokens.legacy_md5_until` (always, by default): an unsubscription link must not die.
   See [UPGRADE-1.15.md](UPGRADE-1.15.md#unsubscription-and-consent-tokens-are-hmac).
+- What changes data is no longer reachable by a GET. Back office: mail `send`, `send_testmail`, `cancel`, `resend` and
+  `batch-resend`, recipient `resend` and `batch-resend`, template `duplicate` and `copy-for-tenant` are POST only and
+  check the CSRF token `crudit` (a refused token gives a message and a redirection, as for the delete). The "send",
+  "resend" and "test mail" modals post a form with the token, the "cancel", "duplicate" and "copy for tenant" actions
+  are `POST` Crudit actions, and the batch resends are Crudit batch forms (`BatchResendType`, `ids` and `all_page` in
+  the body). Public: the confirmation of an unsubscription (`confirm_unsubscribe`) and of a consent (`confirm_consent`)
+  are POST, from a form of their page; their signed token stays in the URL. A prefetch, a link checker or an image tag
+  no longer cancels a mail or unsubscribes someone.
+  See [UPGRADE-1.15.md](UPGRADE-1.15.md#state-changing-routes-are-post-only).

@@ -124,7 +124,7 @@ class UnsubscribeController extends AbstractController
         return $this->render('@LleHermes/unsubscribe/saved.html.twig');
     }
 
-    #[Route('/unsubscribe/confirm/{email}/{token}', name: 'confirm_unsubscribe', methods: ['GET'])]
+    #[Route('/unsubscribe/confirm/{email}/{token}', name: 'confirm_unsubscribe', methods: ['POST'])]
     public function confirmUnsubscribtion(string $email, string $token): Response
     {
         if (!$this->unsubscribeManager->isTokenValid($email, $token)) {

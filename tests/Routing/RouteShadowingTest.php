@@ -70,12 +70,12 @@ class RouteShadowingTest extends TestCase
             ConsentController::class . '::manage',
         ];
         yield 'consent confirm' => [
-            Request::METHOD_GET,
+            Request::METHOD_POST,
             '/consent/confirm/' . self::EMAIL . '/1/' . self::TOKEN,
             ConsentController::class . '::confirm',
         ];
         yield 'unsubscribe confirm' => [
-            Request::METHOD_GET,
+            Request::METHOD_POST,
             '/unsubscribe/confirm/' . self::EMAIL . '/' . self::TOKEN,
             UnsubscribeController::class . '::confirmUnsubscribtion',
         ];

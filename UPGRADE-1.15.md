@@ -208,6 +208,34 @@ that is not the one of the application, as long and random as possible (`lle_her
 old one was weak, which invalidates the links already sent. `UnsubscribeManager` and `ConsentTokenManager` take a
 `TokenSigner` (autowired); subclasses must pass it.
 
+## State changing routes are POST only
+
+These routes answer a GET with a 405 now:
+
+| Route | Used to |
+| --- | --- |
+| `lle_hermes_crudit_mail_send`, `_send_testmail`, `_cancel` (`/mail/cancel/{id}`), `_resend`, `_batch_resend` | send, send a test, cancel, resend (a mail, a selection) |
+| `lle_hermes_crudit_recipient_resend`, `_batch_resend` | resend (a recipient, a selection) |
+| `lle_hermes_template_duplicate`, `lle_hermes_crudit_template_copyfortenant` | duplicate, copy for a tenant |
+| `confirm_unsubscribe`, `confirm_consent` (public) | confirm an unsubscription, a consent |
+
+The back office ones check the CSRF token `crudit` (field `_token`, or the `crudit-csrf-token` meta that Crudit's
+JavaScript reads), as the Crudit delete does. If your project:
+
+- links to one of these routes, in a template or a `ItemAction` of its own, send a POST instead: `->setMethod('POST')`
+  on the Crudit action (the link becomes a form with the token), or a `<form method="post">` with
+  `<input type="hidden" name="_token" value="{{ csrf_token('crudit') }}">`;
+- overrides `@LleHermes/modal/_confirm_send_mail.html.twig`, `_confirm_resend_mail.html.twig`,
+  `_confirm_resend_recipient.html.twig`, `crud/mail/_modal_send_testmail.html.twig`, `unsubscribe/index.html.twig` or
+  `consent/index.html.twig`, port the change (a form instead of the link);
+- overrides the controllers: `MailController::send()`, `cancel()` and `resend()`, `RecipientController::resend()`
+  and `TemplateController::duplicate()` now take the `Request` (first argument), and `sendTestMail()` reads `email`
+  from the body of the request, not the query string. The batch resends read their selection from the posted
+  `BatchResendType` form (`lle_hermes_batch_resend[ids]`, `[all_page]`), no longer from `?ids=` and `?all_page=`.
+
+The tokens of the public confirmations are the ones of the unsubscription and consent links (see above): they stay in
+the URL, which a third party cannot build without them.
+
 ## Temporary escape hatch
 
 ```yaml

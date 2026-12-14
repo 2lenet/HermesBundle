@@ -101,6 +101,7 @@ class TemplateCrudConfig extends AbstractCrudConfig
             Icon::new('clone')
         )
             ->setRole('ROLE_HERMES_TEMPLATE_DUPLICATE')
+            ->setMethod('POST')
             ->setDropdown(true);
 
         if ($this->parameterBag->get('lle_hermes.tenant_class')) {
@@ -110,6 +111,7 @@ class TemplateCrudConfig extends AbstractCrudConfig
                 Icon::new('share')
             )
                 ->setRole('ROLE_HERMES_TEMPLATE_COPYFORTENANT')
+                ->setMethod('POST')
                 ->setDropdown(true);
         }
 

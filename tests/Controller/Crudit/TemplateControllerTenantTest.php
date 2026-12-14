@@ -25,6 +25,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -43,7 +44,7 @@ class TemplateControllerTenantTest extends TestCase
         $controller = $this->newController($repository);
 
         try {
-            $controller->copyForTenant($this->newTemplate(self::OTHER_TENANT), new Request());
+            $controller->copyForTenant($this->newTemplate(self::OTHER_TENANT), $this->newPostRequest());
         } catch (AccessDeniedException | NotFoundHttpException) {
             $this->addToAssertionCount(1);
         }
@@ -55,7 +56,7 @@ class TemplateControllerTenantTest extends TestCase
         $repository->expects($this->once())->method('duplicateTemplate')->willReturn($this->newTemplate(null));
         $controller = $this->newController($repository);
 
-        $controller->copyForTenant($this->newTemplate(null), new Request());
+        $controller->copyForTenant($this->newTemplate(null), $this->newPostRequest());
     }
 
     public function testDuplicateRefusesTheTemplateOfAnotherTenant(): void
@@ -66,10 +67,15 @@ class TemplateControllerTenantTest extends TestCase
         $controller = $this->newController($repository);
 
         try {
-            $controller->duplicate($this->newTemplate(self::OTHER_TENANT));
+            $controller->duplicate($this->newPostRequest(), $this->newTemplate(self::OTHER_TENANT));
         } catch (AccessDeniedException | NotFoundHttpException) {
             $this->addToAssertionCount(1);
         }
+    }
+
+    private function newPostRequest(): Request
+    {
+        return new Request([], ['_token' => 'valid'], [], [], [], ['REQUEST_METHOD' => 'POST']);
     }
 
     private function newTemplate(?int $tenantId): Template
@@ -148,7 +154,10 @@ class TemplateControllerTenantTest extends TestCase
 
         $container = $this->createStub(ContainerInterface::class);
         $container->method('has')->willReturn(true);
+        $tokenManager = $this->createStub(CsrfTokenManagerInterface::class);
+        $tokenManager->method('isTokenValid')->willReturn(true);
         $container->method('get')->willReturnMap([
+            ['security.csrf.token_manager', $tokenManager],
             ['security.authorization_checker', $authorizationChecker],
             ['router', $router],
             ['request_stack', $requestStack],

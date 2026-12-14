@@ -6,9 +6,10 @@
 {% block body %}
     <form
         id="form_{{ id }}"
-        method="GET"
+        method="POST"
         action="{{ path('lle_hermes_crudit_mail_send_testmail', {'id': action.resource.id}) }}"
     >
+        <input type="hidden" name="_token" value="{{ csrf_token('crudit') }}">
         <div class="mb-3">
             <label for="email" class="form-label">{{ 'field.mail'|trans({}, 'LleHermesBundle') }}</label>
             <input type="email" class="form-control" name="email">

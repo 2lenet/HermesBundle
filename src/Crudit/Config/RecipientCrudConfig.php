@@ -13,6 +13,7 @@ use Lle\CruditBundle\Dto\Path;
 use Lle\CruditBundle\Field\DoctrineEntityField;
 use Lle\HermesBundle\Crudit\Datasource\RecipientDatasource;
 use Lle\HermesBundle\Entity\Recipient;
+use Lle\HermesBundle\Form\Type\BatchResendType;
 
 class RecipientCrudConfig extends AbstractCrudConfig
 {
@@ -81,6 +82,7 @@ class RecipientCrudConfig extends AbstractCrudConfig
             Icon::new('paper-plane'),
         )
             ->setIsBatch()
+            ->setForm(BatchResendType::class)
             ->setRole('ROLE_HERMES_RECIPIENT_BATCH_RESEND')
             ->setCssClass('btn btn-sm crudit-batch-dropdown-item dropdown-item crudit-action');
 

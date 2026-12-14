@@ -50,7 +50,7 @@ class ConsentController extends AbstractController
         '/consent/confirm/{email}/{value}/{token}',
         name: 'confirm_consent',
         requirements: ['value' => '0|1'],
-        methods: ['GET'],
+        methods: ['POST'],
     )]
     public function confirm(string $email, string $value, string $token): Response
     {

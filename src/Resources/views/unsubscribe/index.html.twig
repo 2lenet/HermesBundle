@@ -10,8 +10,12 @@
         </p>
 
         <p>
-            <a href="{{ path('confirm_unsubscribe', {'email': email, 'token': token}) }}"
-               class="btn btn-primary">{{ 'text.confirmUnsubscribtion'|trans({}, 'LleHermesBundle') }}</a>
+            {# a POST: the unsubscription is a change, which a prefetch or a scanner following the links must not make #}
+            <form method="post" action="{{ path('confirm_unsubscribe', {'email': email, 'token': token}) }}"
+                  class="d-inline">
+                <button type="submit"
+                        class="btn btn-primary">{{ 'text.confirmUnsubscribtion'|trans({}, 'LleHermesBundle') }}</button>
+            </form>
             <a href="{{ path('cancel_unsubscribe', {'email': email, 'token': token}) }}"
                class="btn btn-primary">{{ 'text.cancelUnsubscribtion'|trans({}, 'LleHermesBundle') }}</a>
         </p>
