@@ -11,7 +11,7 @@ class ConfigurationTest extends TestCase
 {
     private const REQUIRED = [
         'root_dir' => '/tmp',
-        'app_secret' => 'secret',
+        'app_secret' => 'a-secret-of-its-own',
         'app_domain' => 'example.test',
         'bounce_host' => 'host',
         'bounce_port' => '993',
@@ -26,7 +26,7 @@ class ConfigurationTest extends TestCase
      */
     private function process(array $extra = []): array
     {
-        return (new Processor())->processConfiguration(new Configuration(), [self::REQUIRED + $extra]);
+        return (new Processor())->processConfiguration(new Configuration(), [$extra + self::REQUIRED]);
     }
 
     public function testMenuIconsAreOnAndImagesByDefault(): void
@@ -119,6 +119,68 @@ class ConfigurationTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
 
         $this->process(['bounce_encryption' => 'starttls']);
+    }
+
+    public function testTheSecretNeedsSomeLength(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('at least 16 characters');
+
+        $this->process(['app_secret' => 'short']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function emptyRequiredValues(): iterable
+    {
+        foreach (['root_dir', 'app_secret', 'app_domain', 'bounce_host', 'bounce_user', 'bounce_password'] as $key) {
+            yield $key => [$key];
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('emptyRequiredValues')]
+    public function testARequiredValueCannotBeEmpty(string $key): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process([$key => '']);
+    }
+
+    public function testTheCountsAreIntegersAndANumberInQuotesIsStillAccepted(): void
+    {
+        $config = $this->process([
+            'recipient_error_retry' => '5',
+            'recipient_max_retry' => 2,
+            'attachment_nb_days_before_deletion' => '30',
+        ]);
+
+        self::assertSame(993, $config['bounce_port']);
+        self::assertSame(5, $config['recipient_error_retry']);
+        self::assertSame(2, $config['recipient_max_retry']);
+        self::assertSame(30, $config['attachment_nb_days_before_deletion']);
+    }
+
+    /**
+     * @return iterable<string, array{string, mixed}>
+     */
+    public static function invalidCounts(): iterable
+    {
+        yield 'negative retries' => ['recipient_max_retry', -1];
+        yield 'text as retries' => ['recipient_error_retry', 'many'];
+        yield 'no day' => ['attachment_nb_days_before_deletion', 0];
+        yield 'an injection in the days' => ['attachment_nb_days_before_deletion', '1 days; x'];
+        yield 'port 0' => ['bounce_port', 0];
+        yield 'port too high' => ['bounce_port', 70000];
+        yield 'port as text' => ['bounce_port', 'imap'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidCounts')]
+    public function testACountThatIsNotOneIsRefused(string $key, mixed $value): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process([$key => $value]);
     }
 
     public function testTheNumberOfHostedBase64Images(): void

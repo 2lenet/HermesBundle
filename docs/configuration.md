@@ -199,10 +199,10 @@ All keys live under the `lle_hermes` root in `config/packages/lle_hermes.yaml`:
 | Key | Type | Required | Default | Purpose |
 | --- | --- | --- | --- | --- |
 | `root_dir` | string | yes | — | Project root directory (typically `%kernel.project_dir%`). |
-| `app_secret` | string | yes | — | Secret used to sign unsubscribe, consent and tracking links. Do not reuse the one of the application: give Hermes its own. |
+| `app_secret` | string (16 characters at least) | yes | — | Secret used to sign unsubscribe, consent and tracking links. Do not reuse the one of the application: give Hermes its own. |
 | `app_domain` | string | yes | — | Public domain used to build links. No protocol. |
 | `bounce_host` | string | yes | — | POP/IMAP host that collects bounces. |
-| `bounce_port` | string | yes | — | Port for the bounce mailbox. |
+| `bounce_port` | int (1-65535) | yes | — | Port for the bounce mailbox. |
 | `bounce_user` | string | yes | — | Username for the bounce mailbox. |
 | `bounce_password` | string | yes | — | Password for the bounce mailbox. |
 | `bounce_encryption` | `ssl`\|`tls`\|`none` | no | `ssl` | Connection to the bounce mailbox: `ssl` (implicit TLS, usually port 995), `tls` (STARTTLS) or `none`. |
@@ -216,7 +216,7 @@ All keys live under the `lle_hermes` root in `config/packages/lle_hermes.yaml`:
 | `menu_separator` | bool | no | `false` | Add a separator above the Hermes entry in the Crudit menu, displayed only when the menu is (same role). |
 | `recipient_error_retry` | int | no | `3` | Max `EmailError.nbError` value before a recipient is skipped by templates with `sendToErrors=false`. |
 | `tenant_class` | string\|null | no | `null` | FQCN of the tenant entity when multi-tenant is enabled. |
-| `attachment_nb_days_before_deletion` | int | no | `365` | Retention of mail attachments before cleanup. |
+| `attachment_nb_days_before_deletion` | int (1 at least) | no | `365` | Retention of mail attachments before cleanup. |
 | `tracking.legacy_links_until` | string (`Y-m-d`)\|null | no | `null` | Last day the tracking URLs of mails sent before they were signed (no `s` parameter) are accepted. `null`: always. Set it once those mails are no longer opened: an unsigned URL lets anyone read the other links of the mail. |
 | `tokens.legacy_md5_until` | string (`Y-m-d`)\|null | no | `null` | Last day the unsubscription and consent links of mails sent before the HMAC tokens (`md5(email . app_secret)`) are accepted. `null`: always. An unsubscription link must keep working: set it far enough. |
 | `transports` | map name => DSN | no | `[]` | Mail transports a mail can name: `Mail::setDsn('@name')`. The DSN stays in the configuration (use an environment variable), never in the database. Any scheme. |

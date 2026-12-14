@@ -31,6 +31,14 @@ class Configuration implements ConfigurationInterface
         return $date !== false && $date->format('Y-m-d') === $value;
     }
 
+    /**
+     * These nodes used to be scalar ones: a number written between quotes (`'993'`) was accepted, and still is.
+     */
+    private static function isNumericString(mixed $value): bool
+    {
+        return is_string($value) && preg_match('/^\d+$/', $value) === 1;
+    }
+
     public function getConfigTreeBuilder(): TreeBuilder
     {
         $treeBuilder = new TreeBuilder('lle_hermes');
@@ -39,6 +47,7 @@ class Configuration implements ConfigurationInterface
         $children
             ->scalarNode('root_dir')
                 ->isRequired()
+                ->cannotBeEmpty()
             ->end()
             ->scalarNode('attachment_path')
                 ->defaultValue('/data/hermes/attachments/')
@@ -53,22 +62,38 @@ class Configuration implements ConfigurationInterface
                 ->defaultValue('/upload/images/')
             ->end()
             ->scalarNode('app_secret')
+                ->info('Key of the signatures of the public links. Its own, at least 16 characters.')
                 ->isRequired()
+                ->cannotBeEmpty()
+                ->validate()
+                    ->ifTrue(static fn (mixed $value): bool => is_string($value) && strlen($value) < 16)
+                    ->thenInvalid('The app_secret of Hermes needs at least 16 characters (a random string of its own).')
+                ->end()
             ->end()
             ->scalarNode('app_domain')
                 ->isRequired()
+                ->cannotBeEmpty()
             ->end()
             ->scalarNode('bounce_host')
                 ->isRequired()
+                ->cannotBeEmpty()
             ->end()
-            ->scalarNode('bounce_port')
+            ->integerNode('bounce_port')
                 ->isRequired()
+                ->min(1)
+                ->max(65535)
+                ->beforeNormalization()
+                    ->ifTrue(self::isNumericString(...))
+                    ->then(static fn (string $value): int => (int)$value)
+                ->end()
             ->end()
             ->scalarNode('bounce_user')
                 ->isRequired()
+                ->cannotBeEmpty()
             ->end()
             ->scalarNode('bounce_password')
                 ->isRequired()
+                ->cannotBeEmpty()
             ->end()
             ->enumNode('bounce_encryption')
                 ->info('Connection to the bounce mailbox: `ssl` (implicit TLS, port 995), `tls` (STARTTLS) or `none`.')
@@ -105,17 +130,32 @@ class Configuration implements ConfigurationInterface
             ->booleanNode('menu_separator')
                 ->defaultFalse()
             ->end()
-            ->scalarNode('recipient_error_retry')
+            ->integerNode('recipient_error_retry')
                 ->defaultValue(3)
+                ->min(0)
+                ->beforeNormalization()
+                    ->ifTrue(self::isNumericString(...))
+                    ->then(static fn (string $value): int => (int)$value)
+                ->end()
             ->end()
-            ->scalarNode('recipient_max_retry')
+            ->integerNode('recipient_max_retry')
                 ->defaultValue(3)
+                ->min(0)
+                ->beforeNormalization()
+                    ->ifTrue(self::isNumericString(...))
+                    ->then(static fn (string $value): int => (int)$value)
+                ->end()
             ->end()
             ->scalarNode('tenant_class')
                 ->defaultNull()
             ->end()
-            ->scalarNode('attachment_nb_days_before_deletion')
+            ->integerNode('attachment_nb_days_before_deletion')
                 ->defaultValue(365)
+                ->min(1)
+                ->beforeNormalization()
+                    ->ifTrue(self::isNumericString(...))
+                    ->then(static fn (string $value): int => (int)$value)
+                ->end()
             ->end()
             ->booleanNode('translatable_mail')
                 ->defaultTrue()

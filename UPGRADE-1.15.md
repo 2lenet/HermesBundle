@@ -284,6 +284,24 @@ connection that was not required to be encrypted, and the certificate was never 
   `+tag` addresses. Turn it on once the mails sent before are bounced: those have no signature and stay in the mailbox;
 - the address in a bounce has to be valid (255 characters at most), and `Error::$content` is cut to 10 000 characters.
 
+## Configuration is checked
+
+A configuration that was wrong used to be accepted and failed later, or never. The container now refuses it when it is
+built:
+
+- `app_secret` needs 16 characters at least (a random string of its own: the signatures of the public links depend on
+  it). Changing it invalidates the signed links of the mails already sent;
+- `root_dir`, `app_secret`, `app_domain`, `bounce_host`, `bounce_user` and `bounce_password` cannot be empty;
+- `bounce_port` (1 to 65535), `recipient_error_retry` and `recipient_max_retry` (0 or more) and
+  `attachment_nb_days_before_deletion` (1 or more) are integers. `'993'` between quotes and `%env(int:...)%` still work.
+  A `%env(...)%` without the `int:` processor gives a string: add it.
+
+## Dependencies
+
+`composer.json` no longer requires the `symfony/orm-pack` meta-package: it brought `doctrine/doctrine-bundle` (now
+required), `doctrine/orm` (still required) and `doctrine/doctrine-migrations-bundle`, which Hermes does not use. A project
+that relied on Hermes for the migrations bundle has to require it itself.
+
 ## Temporary escape hatch
 
 ```yaml

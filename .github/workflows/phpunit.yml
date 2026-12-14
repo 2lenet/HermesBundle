@@ -1,0 +1,52 @@
+name: PHPUnit
+
+permissions:
+    contents: read
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+
+jobs:
+    phpunit:
+        name: "PHPUnit PHP ${{ matrix.php_version }}, Symfony ${{ matrix.symfony }}, ${{ matrix.dependencies }} dependencies"
+
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                php_version: [8.4]
+                symfony: ['7.*', '8.*']
+                dependencies: [stable, lowest]
+
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+
+            # The bundle declares Symfony 7 and 8: each one is tested, with the newest and the oldest of the rest.
+            -   name: "Require Symfony ${{ matrix.symfony }}"
+                env:
+                    SYMFONY: ${{ matrix.symfony }}
+                run: |
+                    packages=$(jq -r '.require | keys[] | select(startswith("symfony/") and (test("contracts") | not))' composer.json | sed "s|\$|:$SYMFONY|" | tr '\n' ' ')
+                    composer require --no-update --no-interaction --ignore-platform-req=ext-imap $packages
+
+            -   name: "Install dependencies with Composer"
+                uses: php-actions/composer@8a65f0d3c6a1d17ca4800491a40b5756a4c164f3 # v6.1.2
+                with:
+                    php_version: ${{ matrix.php_version }}
+                    version: 2
+                    command: update
+                    args: --prefer-${{ matrix.dependencies }} --profile --ignore-platform-req=ext-imap
+
+            -   name: "Run PHPUnit"
+                uses: php-actions/phpunit@1789d1964b1bfda259b1cb42a72b65299c2cae35 # v4
+                with:
+                    php_version: ${{ matrix.php_version }}
+                    php_extensions: xdebug
+                    version: 10.3
+                    configuration: tests/phpunit.xml
+                    bootstrap: vendor/autoload.php

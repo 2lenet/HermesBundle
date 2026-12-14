@@ -107,3 +107,11 @@ Security release: mail templates can no longer reach the application through Twi
   the HTML of the mail.
 - Back-office previews: the `<iframe>` of the mail and template HTML has `csp` (no remote resource) and
   `referrerpolicy="no-referrer"`: the remote images of a mail are not shown in the preview.
+- Configuration: `bounce_port`, `recipient_error_retry`, `recipient_max_retry` and
+  `attachment_nb_days_before_deletion` are integers with a minimum (a number between quotes is still accepted); the
+  required values cannot be empty and `app_secret` needs 16 characters at least. See
+  [UPGRADE-1.15.md](UPGRADE-1.15.md#configuration-is-checked).
+- `composer.json`: the packages the code uses are declared (`symfony/console`, `form`, `routing`, `security-bundle`,
+  `doctrine/doctrine-bundle`... and `ext-ctype`, `ext-json`, `ext-mbstring`) and the `symfony/orm-pack` meta-package is
+  gone. CI: workflows with read-only permissions and pinned actions, a PHPUnit matrix (Symfony 7 and 8, newest and
+  oldest dependencies), `composer audit`, Dependabot.

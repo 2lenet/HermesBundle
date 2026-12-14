@@ -39,8 +39,7 @@ class DeleteAttachmentsCommand extends Command
 
         $io = new SymfonyStyle($input, $output);
 
-        /** @var string $nbDays */
-        $nbDays = $this->parameters->get('lle_hermes.attachment_nb_days_before_deletion');
+        $nbDays = (int)$this->parameters->get('lle_hermes.attachment_nb_days_before_deletion');
         $date = new DateTime('-' . $nbDays . ' days');
         $mails = $this->em->getRepository(Mail::class)->findOldMails($date);
         $count = 0;
