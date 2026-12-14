@@ -51,9 +51,10 @@ Security release: mail templates can no longer reach the application through Twi
   an unsigned one is never followed. The URLs of the mails already sent have no signature and stay valid until the
   day set in `lle_hermes.tracking.legacy_links_until` (always, by default).
   See [UPGRADE-1.15.md](UPGRADE-1.15.md#tracking-urls-are-signed).
-- Multi-tenant (`tenant_class`): the routes that load a resource by id no longer ignore the tenant. The Crudit
-  datasources of mails, recipients and personalized templates answer "not found" for a resource of another tenant
-  (`get()` did not apply the filter of `buildQueryBuilder()`, so show, edit and delete reached it), `MailController`
-  refuses `edit` and `showAttachement` (404), `TemplateController` refuses `duplicate` and `copyForTenant` for the
-  template of another tenant (a global template stays copyable). The missing `flash.not_owner.mail` and
-  `flash.not_owner.template` translations are added.
+- Multi-tenant (`tenant_class`): the routes that load a resource by id no longer ignore the tenant. `get()`, which the
+  show, edit and delete of Crudit go through, did not apply the filter of `buildQueryBuilder()`: the datasources of
+  mails, recipients and personalized templates now answer "not found" for a resource of another tenant, and the one of
+  the global templates for a template that belongs to a tenant. `MailController` refuses `edit` and
+  `showAttachement` (404), `TemplateController` refuses `duplicate` and `copyForTenant` for the template of another
+  tenant (a global template stays copyable). The missing `flash.not_owner.mail` and `flash.not_owner.template`
+  translations are added.

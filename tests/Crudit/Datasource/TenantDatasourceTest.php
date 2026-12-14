@@ -11,6 +11,7 @@ use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Crudit\Datasource\MailDatasource;
 use Lle\HermesBundle\Crudit\Datasource\PersonalizedTemplateDatasource;
 use Lle\HermesBundle\Crudit\Datasource\RecipientDatasource;
+use Lle\HermesBundle\Crudit\Datasource\TemplateDatasource;
 use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Entity\Recipient;
 use Lle\HermesBundle\Entity\Template;
@@ -62,6 +63,30 @@ class TenantDatasourceTest extends TestCase
         $template = $this->newResource(Template::class, null);
 
         $this->assertNull($this->newDatasource(PersonalizedTemplateDatasource::class, $template)->get(1));
+    }
+
+    public function testTheGlobalTemplateScreenDoesNotReachTheTemplateOfATenant(): void
+    {
+        $datasource = $this->newTemplateDatasource($this->newResource(Template::class, self::OTHER_TENANT));
+
+        $this->assertNull($datasource->get(1));
+    }
+
+    public function testTheGlobalTemplateScreenStillReachesAGlobalTemplate(): void
+    {
+        $template = $this->newResource(Template::class, null);
+
+        $this->assertSame($template, $this->newTemplateDatasource($template)->get(1));
+    }
+
+    private function newTemplateDatasource(?object $resource): TemplateDatasource
+    {
+        $repository = $this->createStub(EntityRepository::class);
+        $repository->method('find')->willReturn($resource);
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repository);
+
+        return new TemplateDatasource($em, $this->createStub(FilterState::class), Template::class);
     }
 
     /**
