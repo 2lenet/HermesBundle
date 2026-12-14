@@ -89,6 +89,7 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
             $processedConfig['attachment_nb_days_before_deletion']
         );
         $container->setParameter('lle_hermes.translatable_mail', $processedConfig['translatable_mail']);
+        $container->setParameter('lle_hermes.tokens_legacy_md5_until', $processedConfig['tokens']['legacy_md5_until']);
         $container->setParameter(
             'lle_hermes.tracking_legacy_links_until',
             $processedConfig['tracking']['legacy_links_until'],

@@ -67,3 +67,8 @@ Security release: mail templates can no longer reach the application through Twi
   mail or the template of the file must belong to the tenant of the user. A file whose mail or template no longer
   exists is refused with a tenant. `ROLE_HERMES_MAIL_READATTACHMENT` is no longer used.
   See [UPGRADE-1.15.md](UPGRADE-1.15.md#files-attached-to-mails-and-templates-roles).
+- Unsubscription and consent links: the token is a HMAC-SHA256 (`TokenSigner`) made with a key derived from `app_secret`
+  for Hermes only, for each purpose and with an unambiguous encoding of what it protects, instead of
+  `md5(email . type . secret)`. The tokens of the mails already sent still work, until the day set in
+  `lle_hermes.tokens.legacy_md5_until` (always, by default): an unsubscription link must not die.
+  See [UPGRADE-1.15.md](UPGRADE-1.15.md#unsubscription-and-consent-tokens-are-hmac).

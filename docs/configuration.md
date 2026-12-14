@@ -199,7 +199,7 @@ All keys live under the `lle_hermes` root in `config/packages/lle_hermes.yaml`:
 | Key | Type | Required | Default | Purpose |
 | --- | --- | --- | --- | --- |
 | `root_dir` | string | yes | — | Project root directory (typically `%kernel.project_dir%`). |
-| `app_secret` | string | yes | — | Secret used to sign unsubscribe and tracking links. |
+| `app_secret` | string | yes | — | Secret used to sign unsubscribe, consent and tracking links. Do not reuse the one of the application: give Hermes its own. |
 | `app_domain` | string | yes | — | Public domain used to build links. No protocol. |
 | `bounce_host` | string | yes | — | POP/IMAP host that collects bounces. |
 | `bounce_port` | string | yes | — | Port for the bounce mailbox. |
@@ -214,6 +214,7 @@ All keys live under the `lle_hermes` root in `config/packages/lle_hermes.yaml`:
 | `tenant_class` | string\|null | no | `null` | FQCN of the tenant entity when multi-tenant is enabled. |
 | `attachment_nb_days_before_deletion` | int | no | `365` | Retention of mail attachments before cleanup. |
 | `tracking.legacy_links_until` | string (`Y-m-d`)\|null | no | `null` | Last day the tracking URLs of mails sent before they were signed (no `s` parameter) are accepted. `null`: always. Set it once those mails are no longer opened: an unsigned URL lets anyone read the other links of the mail. |
+| `tokens.legacy_md5_until` | string (`Y-m-d`)\|null | no | `null` | Last day the unsubscription and consent links of mails sent before the HMAC tokens (`md5(email . app_secret)`) are accepted. `null`: always. An unsubscription link must keep working: set it far enough. |
 | `translatable_mail` | bool | no | `true` | Enable Gedmo translatable fields on `Template`. See above. |
 | `mail_twig.extensions` | string[] | no | `[]` | Service ids of project Twig extensions added to the mail environment. |
 | `mail_twig.sandbox.enabled` | bool | no | `true` | Sandbox mail templates. See [Mail templates Twig environment](#mail-templates-twig-environment). |

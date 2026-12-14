@@ -59,6 +59,22 @@ class ConfigurationTest extends TestCase
         $this->process(['tracking' => ['legacy_links_until' => '31/03/2027']]);
     }
 
+    public function testTheOldMd5TokensAreAcceptedForeverByDefault(): void
+    {
+        self::assertNull($this->process()['tokens']['legacy_md5_until']);
+        self::assertSame(
+            '2030-12-31',
+            $this->process(['tokens' => ['legacy_md5_until' => '2030-12-31']])['tokens']['legacy_md5_until'],
+        );
+    }
+
+    public function testTheLegacyDayOfTheTokensMustBeADay(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process(['tokens' => ['legacy_md5_until' => '2030/12/31']]);
+    }
+
     public function testMenuIconsAcceptBooleans(): void
     {
         self::assertFalse($this->process(['menu_icons' => false])['menu_icons']);

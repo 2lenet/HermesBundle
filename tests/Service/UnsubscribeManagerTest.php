@@ -4,17 +4,59 @@ namespace App\Tests\Service;
 
 use Lle\HermesBundle\Entity\TypeTemplate;
 use Lle\HermesBundle\Repository\UnsubscribeEmailRepository;
+use Lle\HermesBundle\Service\TokenSigner;
 use Lle\HermesBundle\Service\UnsubscribeManager;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 
 class UnsubscribeManagerTest extends TestCase
 {
-    public function testTokenWithoutTypeIsTheOneOfOldLinks(): void
+    public function testTheTokenOfOldLinksStillWorks(): void
+    {
+        $manager = $this->getManager();
+        $commercial = (new TypeTemplate())->setCode('COMMERCIAL');
+
+        $this->assertTrue($manager->isTokenValid('recipient@2le.net', md5('recipient@2le.net' . 'secret')));
+        $this->assertTrue(
+            $manager->isTokenValid('recipient@2le.net', md5('recipient@2le.netCOMMERCIALsecret'), $commercial),
+        );
+    }
+
+    public function testTheTokenOfNewLinksIsNotAnMd5OfTheEmailAndTheSecret(): void
+    {
+        $token = $this->getManager()->getToken('recipient@2le.net');
+
+        $this->assertNotSame(md5('recipient@2le.net' . 'secret'), $token);
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $token);
+    }
+
+    public function testTheOldTokenIsRefusedAfterTheLegacyDay(): void
+    {
+        $signer = new TokenSigner(
+            new ParameterBag([
+                'lle_hermes.app_secret' => 'secret',
+                'lle_hermes.tokens_legacy_md5_until' => '2027-01-31',
+            ]),
+            new MockClock('2027-02-01 08:00:00', date_default_timezone_get()),
+        );
+        $manager = new UnsubscribeManager(
+            $this->createMock(UnsubscribeEmailRepository::class),
+            new ParameterBag(['lle_hermes.app_secret' => 'secret']),
+            $signer,
+        );
+
+        $this->assertFalse($manager->isTokenValid('recipient@2le.net', md5('recipient@2le.net' . 'secret')));
+        $this->assertTrue($manager->isTokenValid('recipient@2le.net', $manager->getToken('recipient@2le.net')));
+    }
+
+    public function testTheTokenOfAnotherEmailIsRefused(): void
     {
         $manager = $this->getManager();
 
-        $this->assertSame(md5('recipient@2le.net' . 'secret'), $manager->getToken('recipient@2le.net'));
+        $this->assertFalse(
+            $manager->isTokenValid('other@2le.net', $manager->getToken('recipient@2le.net')),
+        );
     }
 
     public function testTokenIsOnlyValidForItsType(): void

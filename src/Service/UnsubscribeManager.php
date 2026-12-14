@@ -10,29 +10,32 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 class UnsubscribeManager
 {
-    protected readonly string $secret;
+    private const PURPOSE = 'unsubscribe';
+
+    protected readonly TokenSigner $tokenSigner;
 
     public function __construct(
         protected readonly UnsubscribeEmailRepository $unsubscribeEmailRepository,
         ParameterBagInterface $parameters,
+        ?TokenSigner $tokenSigner = null,
     ) {
-        /** @var string $secret */
-        $secret = $parameters->get('lle_hermes.app_secret');
-        $this->secret = $secret;
+        $this->tokenSigner = $tokenSigner ?? new TokenSigner($parameters);
     }
 
     /**
      * The type is signed in the token so that it can't be changed in the link.
-     * Without type, the token stays the same as the one of the links sent before types existed.
+     * The links sent before the HMAC (md5 of the email, the type and the secret) are still accepted, see TokenSigner.
      */
     public function getToken(string $email, ?TypeTemplate $typeTemplate = null): string
     {
-        return md5($email . ($typeTemplate?->getCode() ?? '') . $this->secret);
+        return $this->tokenSigner->sign(self::PURPOSE, $email, $typeTemplate?->getCode() ?? '');
     }
 
     public function isTokenValid(string $email, string $token, ?TypeTemplate $typeTemplate = null): bool
     {
-        return $token === $this->getToken($email, $typeTemplate);
+        $type = $typeTemplate?->getCode() ?? '';
+
+        return $this->tokenSigner->isValid($token, $email . $type, self::PURPOSE, $email, $type);
     }
 
     public function createUnsubscription(string $email, ?TypeTemplate $typeTemplate = null): UnsubscribeEmail

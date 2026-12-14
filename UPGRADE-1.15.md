@@ -187,6 +187,27 @@ If your project reads the template files from a public page, open that route in 
 rely on the bundle. You can still set other roles in `lle_entity_file.configurations.attached_file` and
 `mail_attached_file` (`role`, `role_write`, `role_delete`).
 
+## Unsubscription and consent tokens are HMAC
+
+The token of the unsubscription and consent links was `md5(email . type . app_secret)`: fast to compute, so whoever
+receives a mail can try secrets offline against the token of their own link, and `app_secret` is usually the one of
+the whole application (CSRF, remember me...). The new links carry a HMAC-SHA256 made with a key derived from
+`app_secret` for Hermes only, different for each purpose (unsubscription, consent, confirmation of a consent).
+
+The links of the mails already sent keep working, as they must: the old tokens are accepted until the day set in
+
+```yaml
+lle_hermes:
+    tokens:
+        legacy_md5_until: '2032-12-31'
+```
+
+(always, without it). Leave it empty until the oldest mail whose link people can still use is gone. Whatever the
+setting, the old tokens still expose `app_secret` to an offline attack while they are valid: use a secret of Hermes
+that is not the one of the application, as long and random as possible (`lle_hermes.app_secret`), and change it if the
+old one was weak, which invalidates the links already sent. `UnsubscribeManager` and `ConsentTokenManager` take a
+`TokenSigner` (autowired); subclasses must pass it.
+
 ## Temporary escape hatch
 
 ```yaml
