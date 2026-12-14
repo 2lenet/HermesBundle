@@ -1,17 +1,10 @@
 {% block lle_hermes_mjml_widget %}
     {% set input_id = 'lle_hermes_mjml_' ~ id %}
+    {# The MJML source is written by users of the back office: it goes to the editor through an escaped attribute, never
+       as markup of the page (the browser would run its handlers before the editor reads it). #}
+    {% set default_mjml = '<mjml><mj-body><mj-section></mj-section></mj-body></mjml>' %}
 
     <input type="hidden" name="{{ full_name }}" id="{{ input_id }}">
 
-    <div class="lle_hermes_mjml_editor" data-input="#{{ input_id }}">
-        {% if value %}
-            {{ value|raw }}
-        {% else %}
-            <mjml>
-                <mj-body>
-                    <mj-section></mj-section>
-                </mj-body>
-            </mjml>
-        {% endif %}
-    </div>
+    <div class="lle_hermes_mjml_editor" data-input="#{{ input_id }}" data-mjml="{{ value ? value : default_mjml }}"></div>
 {% endblock %}

@@ -43,3 +43,5 @@ Security release: mail templates can no longer reach the application through Twi
   is public.
 - Back-office previews of the mail HTML (`crud/_html.html.twig`, `crud/_template_html.html.twig`): the iframe is
   `sandbox`, the scripts of a template no longer run with the origin of the back-office.
+- MJML editor: the MJML source no longer runs as markup of the edit page (stored XSS), and `MjmlType` validates what the
+  editor posts. See [UPGRADE-1.15.md](UPGRADE-1.15.md#mjml-editor-the-source-comes-from-the-data-mjml-attribute).

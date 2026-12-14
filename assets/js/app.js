@@ -8,8 +8,10 @@ window.addEventListener('load', () => {
     document.querySelectorAll('.lle_hermes_mjml_editor').forEach((e) => {
         let input = document.querySelector(e.dataset.input);
 
+        // The source comes from an attribute, not from the markup of the container: see the widget template.
         let editor = grapesjs.init({
-            fromElement: true,
+            components: e.dataset.mjml,
+            fromElement: false,
             storageManager: { type: null },
             container: e,
             plugins: ['grapesjs-mjml'],

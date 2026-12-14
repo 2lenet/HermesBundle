@@ -35,7 +35,7 @@ class MjmlWidgetEscapingTest extends TestCase
     {
         $output = $this->renderWidget('');
 
-        $this->assertStringContainsString('<mj-section></mj-section>', $output);
+        $this->assertStringContainsString('data-mjml="&lt;mjml&gt;&lt;mj-body&gt;&lt;mj-section&gt;', $output);
     }
 
     private function renderWidget(string $value): string

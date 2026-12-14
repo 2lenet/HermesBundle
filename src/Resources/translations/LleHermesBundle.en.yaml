@@ -261,6 +261,8 @@ modal:
         sendTestMail: Send a test mail to
 
 validator:
+    mjml:
+        invalid: The template content is invalid, reload the page and try again.
     twig_syntax:
         error: The template has syntax errors
         forbidden: "The template uses a forbidden instruction: {{ error }}"

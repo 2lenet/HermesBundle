@@ -129,6 +129,19 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
 - **The HTML previews are in an `<iframe sandbox>`**: the scripts of a template do not run there. A project which
   overrides these templates should add the attribute.
 
+## MJML editor: the source comes from the `data-mjml` attribute
+
+The `lle_hermes_mjml` form widget (`@LleHermes/form/custom_types.html.twig`) no longer writes the MJML source inside
+the `.lle_hermes_mjml_editor` element: it puts it, escaped, in its `data-mjml` attribute, and `assets/js/app.js` gives
+it to GrapesJS with `components` (`fromElement: false`). A stored `<img onerror>` in an MJML source used to run when
+the edit page opened.
+
+If your project overrides this widget or initialises GrapesJS itself, do the same: read `element.dataset.mjml`, do not
+put the source in the markup of the page. The compiled `src/Resources/public/app.js` of the bundle is updated: run
+`bin/console assets:install` so that the editor reads the attribute.
+
+`MjmlType` now takes a `TranslatorInterface` in its constructor (autowired). Subclasses must pass it.
+
 ## Temporary escape hatch
 
 ```yaml
