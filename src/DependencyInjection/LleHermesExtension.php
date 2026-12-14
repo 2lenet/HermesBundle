@@ -7,6 +7,8 @@ use Lle\HermesBundle\Entity\Template;
 use Lle\HermesBundle\Repository\TemplateRepository;
 use Lle\HermesBundle\Contracts\TemplateRepositoryInterface;
 use Lle\HermesBundle\Repository\TranslatableTemplateRepository;
+use Lle\HermesBundle\Security\MailAttachmentVoter;
+use Lle\HermesBundle\Security\TemplateAttachmentVoter;
 use Lle\HermesBundle\Service\MailBuilder;
 use Lle\HermesBundle\Translatable\TranslatableTemplate;
 use Lle\HermesBundle\Twig\HermesConsentExtension;
@@ -177,12 +179,16 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
                 'attached_file' => [
                     'class' => $templateClass,
                     'storage_adapter' => 'lle_entity_file.storage.default',
-                    'role' => 'PUBLIC_ACCESS',
+                    'role' => TemplateAttachmentVoter::READ,
+                    'role_write' => TemplateAttachmentVoter::WRITE,
+                    'role_delete' => TemplateAttachmentVoter::DELETE,
                 ],
                 'mail_attached_file' => [
                     'class' => 'Lle\\HermesBundle\\Entity\\Mail',
                     'storage_adapter' => 'lle_entity_file.storage.default',
-                    'role' => 'ROLE_HERMES_MAIL_READATTACHMENT',
+                    'role' => MailAttachmentVoter::READ,
+                    'role_write' => MailAttachmentVoter::WRITE,
+                    'role_delete' => MailAttachmentVoter::DELETE,
                 ],
             ],
         ]);

@@ -163,6 +163,30 @@ lle_hermes:
 Until then, the unsigned URLs keep the old weakness. Changing `app_secret` invalidates the signed URLs already sent.
 `MailBuilder` and `StatisticsController` take a `TrackingUrlSigner` (autowired); subclasses must pass it.
 
+## Files attached to mails and templates: roles
+
+The `attached_file` configuration (files of the templates) was readable by anyone, and the upload and the delete of
+`attached_file` and `mail_attached_file` were open to every logged in user. Reading, uploading and deleting now have a
+role of their own, to give to the users independently (as for the `lle_entity_file` configurations of a project):
+
+| Files of | Read | Upload | Delete |
+| --- | --- | --- | --- |
+| a mail | `ROLE_HERMES_MAIL_ENTITYFILE_READ` | `ROLE_HERMES_MAIL_ENTITYFILE_WRITE` | `ROLE_HERMES_MAIL_ENTITYFILE_DELETE` |
+| a global template | `ROLE_HERMES_TEMPLATE_ENTITYFILE_READ` | `ROLE_HERMES_TEMPLATE_ENTITYFILE_WRITE` | `ROLE_HERMES_TEMPLATE_ENTITYFILE_DELETE` |
+| the template of a tenant | `ROLE_HERMES_PERSONALIZED_TEMPLATE_ENTITYFILE_READ` | `…_WRITE` | `…_DELETE` |
+
+Give them to the profiles that had `ROLE_HERMES_MAIL_SHOW` / `_EDIT` and the template roles, otherwise the "Attached
+files" tab is empty and the upload is refused. `ROLE_HERMES_MAIL_READATTACHMENT` is no longer used.
+
+With `tenant_class`, the mail or the template of the file must belong to the tenant of the user, and a global
+template is the business of the `TEMPLATE` roles only, the template of a tenant the one of the `PERSONALIZED_TEMPLATE`
+roles. The configurations ask `HERMES_*_ENTITYFILE_*` attributes (without `ROLE_`), which `MailAttachmentVoter` and
+`TemplateAttachmentVoter` turn into these roles: a role given as is would be granted without the tenant check.
+
+If your project reads the template files from a public page, open that route in your own `access_control` and do not
+rely on the bundle. You can still set other roles in `lle_entity_file.configurations.attached_file` and
+`mail_attached_file` (`role`, `role_write`, `role_delete`).
+
 ## Temporary escape hatch
 
 ```yaml

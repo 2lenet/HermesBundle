@@ -58,3 +58,12 @@ Security release: mail templates can no longer reach the application through Twi
   `showAttachement` (404), `TemplateController` refuses `duplicate` and `copyForTenant` for the template of another
   tenant (a global template stays copyable). The missing `flash.not_owner.mail` and `flash.not_owner.template`
   translations are added.
+- Files attached to mails and templates (entity-file-bundle): read, upload and delete have a role of their own, checked
+  by `MailAttachmentVoter` and the new `TemplateAttachmentVoter`. The `attached_file` configuration was `PUBLIC_ACCESS`
+  (readable by anyone), and the upload and the delete of `attached_file` and `mail_attached_file` were open to every
+  logged in user. The roles to give are `ROLE_HERMES_MAIL_ENTITYFILE_{READ,WRITE,DELETE}`,
+  `ROLE_HERMES_TEMPLATE_ENTITYFILE_{READ,WRITE,DELETE}` and
+  `ROLE_HERMES_PERSONALIZED_TEMPLATE_ENTITYFILE_{READ,WRITE,DELETE}` (template of a tenant); with `tenant_class`, the
+  mail or the template of the file must belong to the tenant of the user. A file whose mail or template no longer
+  exists is refused with a tenant. `ROLE_HERMES_MAIL_READATTACHMENT` is no longer used.
+  See [UPGRADE-1.15.md](UPGRADE-1.15.md#files-attached-to-mails-and-templates-roles).
