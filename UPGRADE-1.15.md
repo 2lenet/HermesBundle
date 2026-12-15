@@ -306,7 +306,10 @@ connection that was not required to be encrypted, and the certificate was never 
   `$ssl` argument, which was not used;
 - `bounce_verp: true` (off by default) signs the return path and refuses the bounces that are not signed, which is the
   only protection against a message written to the mailbox to block an address. It needs a mailbox that accepts
-  `+tag` addresses. Turn it on once the mails sent before are bounced: those have no signature and stay in the mailbox;
+  `+tag` addresses. **A bounce that is not signed is deleted without being processed** (`bounce_rejected: delete`,
+  the default; `keep` leaves it in the mailbox), so that forged messages cannot fill the head of the box: the bounces
+  of the mails sent before you turn `bounce_verp` on are lost. Turn it on once those are bounced, or use
+  `bounce_rejected: keep` during the transition. The mailbox is now read in full, not only its first 50 messages;
 - the address in a bounce has to be valid (255 characters at most), and `Error::$content` is cut to 10 000 characters.
 
 ## Configuration is checked

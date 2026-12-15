@@ -59,7 +59,11 @@ class Pop3Manager
      */
     public function getMails(int $limit, int $offset = 0): array
     {
-        $sequence = ($offset + 1) . ':' . ($offset + $limit);
+        $last = min($offset + $limit, $this->countMails());
+        if ($last <= $offset) {
+            return [];
+        }
+        $sequence = ($offset + 1) . ':' . $last;
 
         $mails = imap_fetch_overview($this->imap, $sequence);
         if (!$mails) {
