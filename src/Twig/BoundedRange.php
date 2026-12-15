@@ -37,6 +37,17 @@ final class BoundedRange
             throw new RuntimeError('range() takes numbers or letters.');
         }
 
+        // a boolean is the number it stands for; a step has to be a number
+        $low = is_bool($low) ? (int)$low : $low;
+        $high = is_bool($high) ? (int)$high : $high;
+        $step = is_bool($step) ? (int)$step : $step;
+        if (is_string($step)) {
+            if (!is_numeric($step)) {
+                throw new RuntimeError('range(): the step must be a number.');
+            }
+            $step += 0;
+        }
+
         if (is_numeric($low) && is_numeric($high) && is_numeric($step)) {
             $stepSize = abs((float)$step);
             if ($stepSize === 0.0) {
@@ -52,7 +63,7 @@ final class BoundedRange
 
         try {
             $items = range($low, $high, $step);
-        } catch (\ValueError | \TypeError $e) {
+        } catch (\ValueError $e) {
             throw new RuntimeError('range(): ' . $e->getMessage());
         }
 

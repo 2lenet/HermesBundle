@@ -122,7 +122,7 @@ class MailControllerTenantTest extends TestCase
             {
             }
 
-            public function getTenantId(): ?int
+            public function getTenantId(): int
             {
                 return $this->tenantId;
             }

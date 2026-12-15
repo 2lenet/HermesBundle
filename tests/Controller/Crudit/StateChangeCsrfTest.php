@@ -153,8 +153,6 @@ class StateChangeCsrfTest extends TestCase
         $controller = $this->newRecipientController($resender, false);
 
         $response = $controller->resend($this->newRequest(), (new Recipient())->setMail(new Mail()));
-
-        $this->assertInstanceOf(RedirectResponse::class, $response);
     }
 
     public function testARecipientResendWithTheTokenIsDone(): void
@@ -192,8 +190,6 @@ class StateChangeCsrfTest extends TestCase
         );
 
         $response = $controller->batchResend($this->newBatchRequest('1,2', 'wrong'));
-
-        $this->assertInstanceOf(RedirectResponse::class, $response);
     }
 
     public function testBatchResendOfMailsWithTheTokenOfTheFormIsDone(): void

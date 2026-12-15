@@ -38,7 +38,9 @@ class MailRecoverer
     ) {
         /** @var string $host */
         $host = $parameters->get('lle_hermes.bounce_host');
-        $port = (string)$parameters->get('lle_hermes.bounce_port');
+        /** @var int|string $configuredPort */
+        $configuredPort = $parameters->get('lle_hermes.bounce_port');
+        $port = (string)$configuredPort;
         /** @var string $user */
         $user = $parameters->get('lle_hermes.bounce_user');
         /** @var string $password */

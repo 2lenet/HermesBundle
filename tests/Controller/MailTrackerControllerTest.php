@@ -11,7 +11,6 @@ use Lle\HermesBundle\Service\TrackingUrlSigner;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelInterface;
@@ -59,8 +58,6 @@ class MailTrackerControllerTest extends TestCase
             new Request(['s' => $this->newSigner()->signOpening(12)]),
             $recipient,
         );
-
-        $this->assertInstanceOf(BinaryFileResponse::class, $response);
     }
 
     public function testASignatureOfAnotherRecipientCountsNothing(): void

@@ -108,7 +108,7 @@ class TemplateControllerTenantTest extends TestCase
             {
             }
 
-            public function getTenantId(): ?int
+            public function getTenantId(): int
             {
                 return $this->tenantId;
             }

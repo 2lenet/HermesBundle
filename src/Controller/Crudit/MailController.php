@@ -131,6 +131,9 @@ class MailController extends AbstractCrudController
         return new BinaryFileResponse($path);
     }
 
+    /**
+     * @param int|string $id
+     */
     #[Route('/edit/{id}')]
     public function edit(Request $request, $id): Response
     {

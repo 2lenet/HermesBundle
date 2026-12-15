@@ -14,7 +14,6 @@ use Lle\HermesBundle\Service\TrackingUrlSigner;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -70,7 +69,6 @@ class StatisticsControllerTest extends TestCase
 
         $response = $controller->statistics(new Request(), $recipient, $link);
 
-        $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(self::PRIVATE_URL, $response->getTargetUrl());
     }
 

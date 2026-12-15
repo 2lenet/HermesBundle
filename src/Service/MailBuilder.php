@@ -285,7 +285,7 @@ class MailBuilder
             $value = match (true) {
                 ($match[3][1] ?? -1) >= 0 => $match[3][0],
                 ($match[4][1] ?? -1) >= 0 => $match[4][0],
-                default => $match[5][0],
+                default => $match[5][0] ?? '',
             };
 
             return [

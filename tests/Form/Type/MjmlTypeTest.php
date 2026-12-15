@@ -24,7 +24,8 @@ class MjmlTypeTest extends TestCase
     public function testAValidContentIsGivenToTheMailAndItsHtml(): void
     {
         $mail = (new Mail())->setHtml('<p>before</p>');
-        $form = $this->submit($mail, json_encode(['mjml' => self::MJML, 'html' => ['html' => '<p>compiled</p>']]));
+        $content = (string)json_encode(['mjml' => self::MJML, 'html' => ['html' => '<p>compiled</p>']]);
+        $form = $this->submit($mail, $content);
 
         $this->assertTrue($form->isValid());
         $this->assertSame(self::MJML, $mail->getMjml());

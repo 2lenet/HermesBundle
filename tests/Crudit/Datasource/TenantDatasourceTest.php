@@ -6,6 +6,7 @@ namespace Lle\HermesBundle\Tests\Crudit\Datasource;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
+use Lle\CruditBundle\Datasource\AbstractDoctrineDatasource;
 use Lle\CruditBundle\Filter\FilterState;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Crudit\Datasource\MailDatasource;
@@ -83,7 +84,7 @@ class TenantDatasourceTest extends TestCase
     {
         $datasource = $this->newDatasource(PersonalizedTemplateDatasource::class, null);
 
-        $this->assertSame(self::CURRENT_TENANT, $datasource->newInstance()->getTenantId());
+        $this->assertSame(self::CURRENT_TENANT, $this->tenantOfANewTemplate($datasource));
     }
 
     /**
@@ -110,14 +111,14 @@ class TenantDatasourceTest extends TestCase
     {
         $datasource = $this->newDatasource(PersonalizedTemplateDatasource::class, null, \stdClass::class, null);
 
-        $this->assertNull($datasource->newInstance()->getTenantId());
+        $this->assertNull($this->tenantOfANewTemplate($datasource));
     }
 
     public function testANewPersonalizedTemplateHasNoTenantWithoutTenantClass(): void
     {
         $datasource = $this->newDatasource(PersonalizedTemplateDatasource::class, null, null);
 
-        $this->assertNull($datasource->newInstance()->getTenantId());
+        $this->assertNull($this->tenantOfANewTemplate($datasource));
     }
 
     private function newTemplateDatasource(?object $resource): TemplateDatasource
@@ -188,8 +189,26 @@ class TenantDatasourceTest extends TestCase
         $security->method('getUser')->willReturn($user);
         $manager = new MultiTenantManager(new ParameterBag(['lle_hermes.tenant_class' => $tenantClass]), $security);
 
-        return $datasource === PersonalizedTemplateDatasource::class
-            ? new PersonalizedTemplateDatasource($em, $this->createStub(FilterState::class), $manager, Template::class)
-            : new $datasource($em, $this->createStub(FilterState::class), $manager);
+        if ($datasource === PersonalizedTemplateDatasource::class) {
+            return new PersonalizedTemplateDatasource(
+                $em,
+                $this->createStub(FilterState::class),
+                $manager,
+                Template::class,
+            );
+        }
+
+        /** @var MailDatasource|RecipientDatasource $created */
+        $created = new $datasource($em, $this->createStub(FilterState::class), $manager);
+
+        return $created;
+    }
+
+    private function tenantOfANewTemplate(AbstractDoctrineDatasource $datasource): ?int
+    {
+        $template = $datasource->newInstance();
+        $this->assertInstanceOf(Template::class, $template);
+
+        return $template->getTenantId();
     }
 }

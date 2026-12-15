@@ -193,7 +193,7 @@ class MailAttachmentVoterTest extends TestCase
         );
 
         $repository = $this->createStub(EntityRepository::class);
-        $repository->method('find')->willReturnCallback(function (mixed $id) use ($mailOfTheFile, $subject): ?Mail {
+        $repository->method('find')->willReturnCallback(function (mixed $id) use ($mailOfTheFile): ?Mail {
             if ($mailOfTheFile !== null || $id === 99) {
                 return $mailOfTheFile;
             }

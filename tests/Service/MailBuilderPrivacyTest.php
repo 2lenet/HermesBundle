@@ -93,7 +93,7 @@ class MailBuilderPrivacyTest extends TestCase
             '#<img src="' . $url . '\.png"><img src="' . $url . '\.gif">#',
             (string)$email->getHtmlBody(),
         );
-        $this->assertCount(2, glob($this->root . '/public/upload/images/*'));
+        $this->assertCount(2, glob($this->root . '/public/upload/images/*') ?: []);
     }
 
     /**
@@ -163,6 +163,7 @@ class MailBuilderPrivacyTest extends TestCase
     private function attach(string $html): Email
     {
         $email = (new Email())->html($html);
+        $routes = [];
 
         return $this->builder(true, $routes)->attachBase64Img($email, 'app.test');
     }
@@ -184,9 +185,9 @@ class MailBuilderPrivacyTest extends TestCase
     }
 
     /**
-     * @param array<string, array<string, mixed>>|null $routes
+     * @param array<string, array<string, mixed>> $routes
      */
-    private function builder(bool $consent, ?array &$routes): MailBuilder
+    private function builder(bool $consent, array &$routes): MailBuilder
     {
         $routes = [];
         $repository = $this->createStub(EntityRepository::class);

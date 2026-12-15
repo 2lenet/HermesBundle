@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lle\HermesBundle\Twig;
 
 use Twig\Environment;
+use Twig\Node\Expression\AbstractExpression;
 use Twig\Node\Node;
 use Twig\NodeVisitor\NodeVisitorInterface;
 use Twig\Node\Expression\Binary\RangeBinary;
@@ -22,7 +23,11 @@ class BoundedRangeNodeVisitor implements NodeVisitorInterface
     public function leaveNode(Node $node, Environment $env): ?Node
     {
         if ($node instanceof RangeBinary && !$node instanceof BoundedRangeBinary) {
-            return new BoundedRangeBinary($node->getNode('left'), $node->getNode('right'), $node->getTemplateLine());
+            $left = $node->getNode('left');
+            $right = $node->getNode('right');
+            if ($left instanceof AbstractExpression && $right instanceof AbstractExpression) {
+                return new BoundedRangeBinary($left, $right, $node->getTemplateLine());
+            }
         }
 
         return $node;

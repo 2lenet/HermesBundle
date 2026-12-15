@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lle\HermesBundle\Tests\Crudit;
 
+use Lle\CruditBundle\Crud\AbstractCrudConfig;
 use Lle\CruditBundle\Security\DefaultRoleGenerator;
 use Lle\HermesBundle\Crudit\Config\EmailErrorCrudConfig;
 use Lle\HermesBundle\Crudit\Config\LinkCrudConfig;
@@ -70,7 +71,7 @@ class BrickRolesTest extends TestCase
     /**
      * @param class-string $class
      */
-    private function newConfig(string $class): object
+    private function newConfig(string $class): AbstractCrudConfig
     {
         $arguments = [];
         $constructor = (new \ReflectionClass($class))->getConstructor();
@@ -79,9 +80,13 @@ class BrickRolesTest extends TestCase
             if ($parameter->isDefaultValueAvailable()) {
                 continue;
             }
-            $arguments[] = $type instanceof \ReflectionNamedType && !$type->isBuiltin()
-                ? $this->createStub($type->getName())
-                : null;
+            if ($type instanceof \ReflectionNamedType && !$type->isBuiltin()) {
+                /** @var class-string $name */
+                $name = $type->getName();
+                $arguments[] = $this->createStub($name);
+            } else {
+                $arguments[] = null;
+            }
         }
 
         return new $class(...$arguments);

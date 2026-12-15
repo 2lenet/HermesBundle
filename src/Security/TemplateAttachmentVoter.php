@@ -40,6 +40,9 @@ class TemplateAttachmentVoter extends Voter
         self::DELETE => 'DELETE',
     ];
 
+    /**
+     * @param class-string<TemplateInterface> $templateClass
+     */
     public function __construct(
         protected EntityManagerInterface $em,
         protected Security $security,
