@@ -8,7 +8,6 @@ use Lle\HermesBundle\Command\CheckTemplatesCommand;
 use Lle\HermesBundle\Model\TemplateIssue;
 use Lle\HermesBundle\Service\MailTemplateAuditor;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -59,9 +58,8 @@ class CheckTemplatesCommandTest extends TestCase
     {
         $auditor = $this->createMock(MailTemplateAuditor::class);
         $auditor->method('audit')->willReturn($issues);
-        $application = new Application();
-        $application->addCommand(new CheckTemplatesCommand($auditor));
 
-        return new CommandTester($application->find(CheckTemplatesCommand::NAME));
+        // the command alone: Application::add() (Symfony < 7.4) and addCommand() (>= 7.4) are not in every version
+        return new CommandTester(new CheckTemplatesCommand($auditor));
     }
 }
