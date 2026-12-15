@@ -90,6 +90,7 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('lle_hermes.recipient_error_retry', $processedConfig['recipient_error_retry']);
         $container->setParameter('lle_hermes.recipient_max_retry', $processedConfig['recipient_max_retry']);
         $container->setParameter('lle_hermes.tenant_class', $processedConfig['tenant_class']);
+        $container->setParameter('lle_hermes.tenant_autocomplete_route', $processedConfig['tenant_autocomplete_route']);
         $container->setParameter(
             'lle_hermes.attachment_nb_days_before_deletion',
             $processedConfig['attachment_nb_days_before_deletion']

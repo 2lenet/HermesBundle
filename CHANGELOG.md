@@ -163,3 +163,4 @@ Security release: mail templates can no longer reach the application through Twi
   personalized template needs a tenant: the form asks an administrator without tenant to choose it (field `tenant`, new
   templates only). A mail created by an administrator without tenant has none either. "Copy for a tenant" still needs
   a user that has a tenant.
+  The route of the autocomplete of that field is `lle_hermes.tenant_autocomplete_route` (Crudit's guess by default).

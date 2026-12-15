@@ -25,6 +25,18 @@ class PersonalizedTemplateTenantChoiceTest extends TestCase
         $this->addTenantChoice($builder, new Template(), null, \stdClass::class);
     }
 
+    public function testTheRouteOfTheAutocompleteIsTheOneOfTheConfiguration(): void
+    {
+        $builder = $this->createMock(FormBuilderInterface::class);
+        $builder->expects($this->once())->method('add')->with(
+            'tenant',
+            $this->anything(),
+            $this->callback(static fn (array $options): bool => $options['route'] === 'app_tenants'),
+        );
+
+        $this->addTenantChoice($builder, new Template(), null, \stdClass::class, 'app_tenants');
+    }
+
     public function testAUserWithATenantIsNotAskedAnything(): void
     {
         $builder = $this->createMock(FormBuilderInterface::class);
@@ -54,12 +66,13 @@ class PersonalizedTemplateTenantChoiceTest extends TestCase
         Template $template,
         ?int $userTenant,
         ?string $tenantClass,
+        ?string $route = null,
     ): void {
         $manager = $this->createStub(MultiTenantManager::class);
         $manager->method('getTenantId')->willReturn($userTenant);
         $manager->method('getTenantClass')->willReturn($tenantClass);
 
-        $type = new PersonalizedTemplateType(false, Template::class, $manager);
+        $type = new PersonalizedTemplateType(false, Template::class, $manager, $route);
         (new \ReflectionMethod($type, 'addTenantChoice'))->invoke($type, $builder, $template);
     }
 }

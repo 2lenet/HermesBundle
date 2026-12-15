@@ -155,6 +155,12 @@ class Configuration implements ConfigurationInterface
             ->scalarNode('tenant_class')
                 ->defaultNull()
             ->end()
+            ->scalarNode('tenant_autocomplete_route')
+                ->info('Route of the autocomplete of the tenants, used to choose the tenant of a new personalized '
+                    . 'template by a user without tenant. Null: the one Crudit guesses from tenant_class '
+                    . '(app_crudit_<entity>_autocomplete).')
+                ->defaultNull()
+            ->end()
             ->integerNode('attachment_nb_days_before_deletion')
                 ->defaultValue(365)
                 ->min(1)

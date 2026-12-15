@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lle\HermesBundle\Form;
 
+use Lle\CruditBundle\Form\Type\AutocompleteType;
 use Lle\CruditBundle\Form\Type\GroupType;
 use Lle\HermesBundle\Contracts\TemplateInterface;
 use Lle\HermesBundle\Entity\Template;
@@ -12,7 +13,6 @@ use Lle\HermesBundle\Form\Type\MjmlType;
 use Lle\HermesBundle\Service\MultiTenantManager;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -33,6 +33,8 @@ class PersonalizedTemplateType extends AbstractType
         #[Autowire(param: 'lle_hermes.template_class')]
         private string $templateClass = Template::class,
         private readonly ?MultiTenantManager $multiTenantManager = null,
+        #[Autowire(param: 'lle_hermes.tenant_autocomplete_route')]
+        private readonly ?string $tenantAutocompleteRoute = null,
     ) {
         $this->translatableMail = $translatableMail;
     }
@@ -155,8 +157,9 @@ class PersonalizedTemplateType extends AbstractType
             return;
         }
 
-        $builder->add('tenant', EntityType::class, [
+        $builder->add('tenant', AutocompleteType::class, [
             'class' => $tenantClass,
+            'route' => $this->tenantAutocompleteRoute,
             'mapped' => false,
             'required' => true,
             'constraints' => [new NotBlank()],

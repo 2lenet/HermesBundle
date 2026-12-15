@@ -217,6 +217,7 @@ All keys live under the `lle_hermes` root in `config/packages/lle_hermes.yaml`:
 | `menu_separator` | bool | no | `false` | Add a separator above the Hermes entry in the Crudit menu, displayed only when the menu is (same role). |
 | `recipient_error_retry` | int | no | `3` | Max `EmailError.nbError` value before a recipient is skipped by templates with `sendToErrors=false`. |
 | `tenant_class` | string\|null | no | `null` | FQCN of the tenant entity when multi-tenant is enabled. |
+| `tenant_autocomplete_route` | string\|null | no | `null` | Route of the autocomplete of the tenants, used by a user without tenant to choose the tenant of a new personalized template. `null`: the route Crudit guesses from `tenant_class` (`app_crudit_<entity>_autocomplete`). |
 | `attachment_nb_days_before_deletion` | int (1 at least) | no | `365` | Retention of mail attachments before cleanup. |
 | `tracking.legacy_links_until` | string (`Y-m-d`)\|null | no | `null` | Last day the tracking URLs of mails sent before they were signed (no `s` parameter) are accepted. `null`: always. Set it once those mails are no longer opened: an unsigned URL lets anyone read the other links of the mail. |
 | `tokens.legacy_md5_until` | string (`Y-m-d`)\|null | no | `null` | Last day the unsubscription and consent links of mails sent before the HMAC tokens (`md5(email . app_secret)`) are accepted. `null`: always. An unsubscription link must keep working: set it far enough. |
