@@ -12,10 +12,34 @@ template when it was saved.
 [Mail templating](docs/templating.md#allowed-twig-sandbox) and
 [Configuration](docs/configuration.md#mail-templates-twig-environment).
 
-## Crudit ^1.23 required
+## Crudit ^1.24.2 required: new roles for the tabs of the pages
 
-The bundle now requires `2lenet/crudit-bundle` ^1.23: the menu uses `LinkElement::setTranslationDomain()` (1.21.4), and
-the Crudit routes are protected by a CSRF token (1.23, see [Behaviour changes](#behaviour-changes)).
+The bundle now requires `2lenet/crudit-bundle` ^1.24.2: the menu uses `LinkElement::setTranslationDomain()` (1.21.4), the
+Crudit routes are protected by a CSRF token (1.23, see [Behaviour changes](#behaviour-changes)), and `get()` of the
+datasources goes through the query builder only from 1.24, which the isolation of the tenants relies on.
+
+Follow [UPGRADE-1.24](https://github.com/2lenet/CruditBundle/blob/main/UPGRADE-1.24.md) of Crudit. Hermes already gives a
+role to its menu links and to its actions. **The bricks of the tabs of its pages, which had none, now have a role of
+their own** (`ROLE_<CRUD>_<BRICK TYPE>_<TAB>`), and a tab is displayed when one of its bricks is granted. **Until a user
+is given these roles, the tabs of the pages disappear for them.** Grant them to the users who must keep seeing these tabs
+(with CruditPlatform, run the credentials warmup):
+
+| Page | Tab | Role |
+|---|---|---|
+| mail | recipients | `ROLE_HERMES_MAIL_SUBLIST_RECIPIENTS` |
+| mail | copy recipients | `ROLE_HERMES_MAIL_SUBLIST_CCRECIPIENTS` |
+| mail | links (statistics) | `ROLE_HERMES_MAIL_SUBLIST_LINKS` |
+| mail | attached files | `ROLE_HERMES_MAIL_ENTITYFILE_ATTACHEDFILES` |
+| template | attached files | `ROLE_HERMES_TEMPLATE_ENTITYFILE_ATTACHEDFILES` |
+| personalized template | attached files | `ROLE_HERMES_PERSONALIZED_TEMPLATE_ENTITYFILE_ATTACHEDFILES` |
+| template type | templates | `ROLE_HERMES_TYPETEMPLATE_SUBLIST_TEMPLATES` |
+| link | openings | `ROLE_HERMES_LINK_SUBLIST_LINKOPENING` |
+| email in error | errors | `ROLE_HERMES_EMAIL_ERROR_SUBLIST_ERRORS` |
+
+These are the roles of what is displayed, not of the files themselves: reading, adding and deleting a file keep their
+own roles (`ROLE_HERMES_MAIL_ENTITYFILE_READ`, `_WRITE` and `_DELETE`, and the ones of the templates, see
+[Files attached to mails and templates: roles](#files-attached-to-mails-and-templates-roles)). Your own tabs, actions and menu links, and the ones you add to the Hermes
+crud configs, need a role too (`generate_default_role` no longer exists).
 
 ## Mail status `partially_sent` renamed to `sent_with_errors`
 
@@ -115,8 +139,9 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
   deprecation; 2.0 will require `MailTwigEnvironment`.
 - **Template errors are not retried** and no longer put the whole mail in `error`: only the failing recipient is.
 - **`twig/twig` ^3.28 is required** (strict sandbox policy).
-- **`2lenet/crudit-bundle` ^1.23 is required.** Upgrade Crudit with Hermes and follow its
-  [UPGRADE-1.23](https://github.com/2lenet/CruditBundle/blob/main/UPGRADE-1.23.md) (CSRF protection to enable…).
+- **`2lenet/crudit-bundle` ^1.24 is required.** Upgrade Crudit with Hermes and follow its
+  [UPGRADE-1.23](https://github.com/2lenet/CruditBundle/blob/main/UPGRADE-1.23.md) (CSRF protection to enable…) and
+  [UPGRADE-1.24](https://github.com/2lenet/CruditBundle/blob/main/UPGRADE-1.24.md) (default roles).
   The mail HTML fields use `MailHtmlType`: Crudit does not filter their HTML. A form of your own editing mail HTML
   with `CKEditorType` must use `MailHtmlType` (or `'sanitize' => false`), or Crudit will strip the template.
 - **The mail delete only accepts POST with the `crudit` CSRF token**, as the other Crudit deletes. A link written by

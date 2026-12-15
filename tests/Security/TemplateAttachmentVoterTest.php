@@ -68,6 +68,19 @@ class TemplateAttachmentVoterTest extends TestCase
         );
     }
 
+    /**
+     * A user without tenant is an administrator of the whole application: it reaches the templates of every tenant,
+     * with the role of the verb.
+     */
+    #[DataProvider('verbs')]
+    public function testAUserWithoutTenantReachesTheTemplatesOfEveryTenant(string $attribute, string $verb): void
+    {
+        $role = 'ROLE_HERMES_PERSONALIZED_TEMPLATE_ENTITYFILE_' . $verb;
+
+        $this->assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($attribute, self::TENANT, [$role], true, null));
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->vote($attribute, self::TENANT, [], true, null));
+    }
+
     public function testTheRolesOfTheOtherVerbsAndOfTheScreenAreNotEnough(): void
     {
         $this->assertSame(
@@ -101,8 +114,13 @@ class TemplateAttachmentVoterTest extends TestCase
      *
      * @param array<string> $roles
      */
-    private function vote(string $attribute, ?int $tenantId, array $roles, bool $templateExists = true): int
-    {
+    private function vote(
+        string $attribute,
+        ?int $tenantId,
+        array $roles,
+        bool $templateExists = true,
+        ?int $userTenant = self::TENANT,
+    ): int {
         $template = new Template();
         $template->setTenantId($tenantId);
 
@@ -115,8 +133,8 @@ class TemplateAttachmentVoterTest extends TestCase
         $em = $this->createStub(EntityManagerInterface::class);
         $em->method('getRepository')->willReturn($repository);
 
-        $user = new class (self::TENANT) implements UserInterface, MultiTenantInterface {
-            public function __construct(private readonly int $tenantId)
+        $user = new class ($userTenant) implements UserInterface, MultiTenantInterface {
+            public function __construct(private readonly ?int $tenantId)
             {
             }
 

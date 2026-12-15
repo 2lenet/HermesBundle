@@ -75,6 +75,7 @@ class TemplateAttachmentVoter extends Voter
 
         $userTenantId = $this->getTenantId($token);
 
+        // A user without tenant (an administrator of the whole application) reaches every template.
         return !$userTenantId || $userTenantId === $tenantId;
     }
 

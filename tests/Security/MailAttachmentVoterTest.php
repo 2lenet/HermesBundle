@@ -97,14 +97,73 @@ class MailAttachmentVoterTest extends TestCase
         );
     }
 
+    /**
+     * A user without tenant is an administrator of the whole application: it reaches the mails of every tenant, and the
+     * ones that have none.
+     */
+    #[DataProvider('verbs')]
+    public function testAUserWithoutTenantReachesTheMailsOfEveryTenant(string $attribute, string $role): void
+    {
+        $this->assertSame(
+            VoterInterface::ACCESS_GRANTED,
+            $this->vote($attribute, $this->newSubject($attribute, self::OTHER_TENANT), [$role], true, null, null),
+        );
+        $this->assertSame(
+            VoterInterface::ACCESS_GRANTED,
+            $this->vote($attribute, $this->newSubject($attribute, self::TENANT), [$role], true, null, null),
+        );
+    }
+
+    #[DataProvider('verbs')]
+    public function testAUserWithoutTenantStillNeedsTheRoleOfTheVerb(string $attribute): void
+    {
+        $this->assertSame(
+            VoterInterface::ACCESS_DENIED,
+            $this->vote($attribute, $this->newSubject($attribute, self::TENANT), [], true, null, null),
+        );
+    }
+
+    public function testAUserThatIsNotMultiTenantIsTreatedAsWithoutTenantAndRaisesNoError(): void
+    {
+        $this->assertSame(
+            VoterInterface::ACCESS_GRANTED,
+            $this->vote(
+                MailAttachmentVoter::READ,
+                $this->newFile(self::OTHER_TENANT),
+                ['ROLE_HERMES_MAIL_ENTITYFILE_READ'],
+                true,
+                null,
+                self::TENANT,
+                false,
+            ),
+        );
+    }
+
+    public function testAFileOfAnotherConfigurationIsNotTakenForTheFileOfAMail(): void
+    {
+        foreach (['attached_file', null] as $config) {
+            $file = (new EntityFile())->setEntityId(self::TENANT)->setConfigName($config);
+
+            $this->assertSame(
+                VoterInterface::ACCESS_DENIED,
+                $this->vote(MailAttachmentVoter::READ, $file, ['ROLE_HERMES_MAIL_ENTITYFILE_READ']),
+            );
+        }
+    }
+
     public function testAFileWhoseMailIsGoneIsRefusedWithATenant(): void
     {
-        $file = (new EntityFile())->setEntityId(99);
+        $file = $this->newFile(99);
 
         $this->assertSame(
             VoterInterface::ACCESS_DENIED,
             $this->vote(MailAttachmentVoter::READ, $file, ['ROLE_HERMES_MAIL_ENTITYFILE_READ'], true, null),
         );
+    }
+
+    private function newFile(int $entityId, string $config = 'mail_attached_file'): EntityFile
+    {
+        return (new EntityFile())->setEntityId($entityId)->setConfigName($config);
     }
 
     private function newSubject(string $attribute, int $tenantId): object
@@ -113,7 +172,7 @@ class MailAttachmentVoterTest extends TestCase
         $mail->setTenantId($tenantId);
 
         // reading and deleting are asked with the file, writing with the mail
-        return $attribute === MailAttachmentVoter::WRITE ? $mail : (new EntityFile())->setEntityId($tenantId);
+        return $attribute === MailAttachmentVoter::WRITE ? $mail : $this->newFile($tenantId);
     }
 
     /**
@@ -125,6 +184,8 @@ class MailAttachmentVoterTest extends TestCase
         array $roles,
         bool $multiTenant = true,
         ?Mail $mailOfTheFile = null,
+        ?int $userTenant = self::TENANT,
+        bool $multiTenantUser = true,
     ): int {
         $security = $this->createStub(Security::class);
         $security->method('isGranted')->willReturnCallback(
@@ -144,30 +205,46 @@ class MailAttachmentVoterTest extends TestCase
         $em = $this->createStub(EntityManagerInterface::class);
         $em->method('getRepository')->willReturn($repository);
 
-        $user = new class (self::TENANT) implements UserInterface, MultiTenantInterface {
-            public function __construct(private readonly int $tenantId)
-            {
-            }
+        $user = $multiTenantUser
+            ? new class ($userTenant) implements UserInterface, MultiTenantInterface {
+                public function __construct(private readonly ?int $tenantId)
+                {
+                }
 
-            public function getTenantId(): ?int
-            {
-                return $this->tenantId;
-            }
+                public function getTenantId(): ?int
+                {
+                    return $this->tenantId;
+                }
 
-            public function getRoles(): array
-            {
-                return [];
-            }
+                public function getRoles(): array
+                {
+                    return [];
+                }
 
-            public function eraseCredentials(): void
-            {
-            }
+                public function eraseCredentials(): void
+                {
+                }
 
-            public function getUserIdentifier(): string
-            {
-                return 'user';
+                public function getUserIdentifier(): string
+                {
+                    return 'user';
+                }
             }
-        };
+            : new class implements UserInterface {
+                public function getRoles(): array
+                {
+                    return [];
+                }
+
+                public function eraseCredentials(): void
+                {
+                }
+
+                public function getUserIdentifier(): string
+                {
+                    return 'user';
+                }
+            };
         $token = $this->createStub(TokenInterface::class);
         $token->method('getUser')->willReturn($user);
 

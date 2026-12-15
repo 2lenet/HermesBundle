@@ -125,3 +125,12 @@ Security release: mail templates can no longer reach the application through Twi
   is not sent again if the process stops) instead of two, and the totals and the status of the mail are computed once
   per mail when the loop ends, in one pass over its recipients, instead of four passes after each recipient (and
   also when the loop stops on an exception). The emails in error are looked up in a set.
+- Attachment voters (`MailAttachmentVoter`, `TemplateAttachmentVoter`): a user that does not implement
+  `MultiTenantInterface` is treated as a user without tenant instead of raising an `Error`, and the file of a mail must
+  be of the `mail_attached_file` configuration (a file of a template with the same id is not read as the file of the
+  mail). A user without tenant (an administrator of the whole application) still reaches every mail and template.
+- Require `2lenet/crudit-bundle` ^1.24.2 (the `get()` of the datasources goes through the query builder, which the
+  isolation of the tenants relies on). Crudit gives the bricks of the tabs a role of their own, and a tab is displayed
+  when one of its bricks is granted: the tabs of the mail, template, link, type and email error pages need new roles
+  (`ROLE_HERMES_MAIL_SUBLIST_RECIPIENTS`...), listed in
+  [UPGRADE-1.15.md](UPGRADE-1.15.md#crudit-1242-required-new-roles-for-the-tabs-of-the-pages).

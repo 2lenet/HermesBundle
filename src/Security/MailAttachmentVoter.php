@@ -5,6 +5,7 @@ namespace Lle\HermesBundle\Security;
 use Doctrine\ORM\EntityManagerInterface;
 use Lle\EntityFileBundle\Entity\EntityFileInterface;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
+use Lle\HermesBundle\Crudit\Config\MailCrudConfig;
 use Lle\HermesBundle\Entity\Mail;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -61,6 +62,8 @@ class MailAttachmentVoter extends Voter
                 return false;
             }
 
+            // A user without tenant (an administrator of the whole application) reaches every mail; one that has a
+            // tenant only reaches the mails of its tenant.
             $tenantId = $this->getTenantId($token);
             if ($tenantId && $mail->getTenantId() !== $tenantId) {
                 return false;
@@ -75,7 +78,12 @@ class MailAttachmentVoter extends Voter
         if ($subject instanceof Mail) {
             return $subject;
         }
-        if ($subject instanceof EntityFileInterface) {
+        // The id of a file is the one of its entity: a file of another configuration (a template, which has its own
+        // voter) must not be read as the file of the mail that has the same id.
+        if (
+            $subject instanceof EntityFileInterface
+            && $subject->getConfigName() === MailCrudConfig::MAIL_ATTACHED_FILE_CONFIG
+        ) {
             return $this->em->getRepository(Mail::class)->find($subject->getEntityId());
         }
 
@@ -93,10 +101,8 @@ class MailAttachmentVoter extends Voter
 
     public function getTenantId(TokenInterface $token): ?int
     {
-        /** @var ?MultiTenantInterface $user */
-        /** @phpstan-ignore-next-line */
         $user = $token->getUser();
 
-        return $user?->getTenantId();
+        return $user instanceof MultiTenantInterface ? $user->getTenantId() : null;
     }
 }
