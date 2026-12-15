@@ -4,6 +4,14 @@
 
 Security release: mail templates can no longer reach the application through Twig. See [UPGRADE-1.15.md](UPGRADE-1.15.md).
 
+- Multitenant: the show, edit, edit in place and delete of templates, personalized templates, mails and recipients, the
+  copy of a template and the attachments of a mail no longer give access to the data of another tenant by changing the
+  id of the URL. The `tenantId` of a personalized template is set by `PersonalizedTemplateDatasource::newInstance()`,
+  no longer by a hidden field; the constructor of `PersonalizedTemplateType` loses its `MultiTenantManager` argument.
+- Attached files of the templates and mails (entity-file-bundle): they follow the rights of their template or mail (show
+  to read, edit to add or delete) and its tenant. The files of the templates were readable without login, and any
+  logged in user could add or delete the files of a template or a mail.
+  See [UPGRADE-1.15.md](UPGRADE-1.15.md#attached-files).
 - Render mail templates with a dedicated Twig environment (`MailTwigEnvironment`, service `lle_hermes.mail_twig`):
   no globals, no template files, only Twig core, Hermes consent and — when present — routing, translation and Intl
   extensions, plus the extensions listed in `lle_hermes.mail_twig.extensions`.

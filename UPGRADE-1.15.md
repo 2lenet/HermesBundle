@@ -140,3 +140,29 @@ lle_hermes:
 
 keeps the dedicated environment (still no globals nor file access) without the sandbox, while you fix templates. Do not
 keep it.
+
+## Attached files
+
+The files attached to the templates (`attached_file`) and mails (`mail_attached_file`) are checked by
+`TemplateAttachmentVoter` and `MailAttachmentVoter`, from the existing roles: there is no role to create.
+
+| Files of | Read | Add, delete |
+|---|---|---|
+| shared template | `ROLE_HERMES_TEMPLATE_SHOW` | `ROLE_HERMES_TEMPLATE_EDIT` |
+| personalized template, of the tenant of the user | `ROLE_HERMES_PERSONALIZED_TEMPLATE_SHOW` | `ROLE_HERMES_PERSONALIZED_TEMPLATE_EDIT` |
+| mail, of the tenant of the user | `ROLE_HERMES_MAIL_SHOW` | `ROLE_HERMES_MAIL_EDIT` |
+
+- The files of the templates are no longer public. The files attached to the sent mails are not concerned, they are in
+  the mail. Only an HTML that links to the URL of such a file (`/lle-entity-file/attached_file...`), an image for
+  instance, stops working for the recipients. To keep them public, for reading only:
+
+```yaml
+# config/packages/lle_entity_file.yaml
+lle_entity_file:
+    configurations:
+        attached_file:
+            role: PUBLIC_ACCESS
+```
+
+- The constructor of `MailAttachmentVoter` changes, and its `isMultiTenantEnabled()` and `getTenantId()` methods are
+  removed: use `MultiTenantManager`.

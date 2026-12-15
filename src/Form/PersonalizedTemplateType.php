@@ -8,12 +8,10 @@ use Lle\CruditBundle\Form\Type\GroupType;
 use Lle\HermesBundle\Entity\Template;
 use Lle\HermesBundle\Form\Type\MailHtmlType;
 use Lle\HermesBundle\Form\Type\MjmlType;
-use Lle\HermesBundle\Service\MultiTenantManager;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
-use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -24,7 +22,6 @@ class PersonalizedTemplateType extends AbstractType
     use TranslatableFieldsTrait;
 
     public function __construct(
-        protected MultiTenantManager $multiTenantManager,
         #[Autowire(param: 'lle_hermes.translatable_mail')]
         bool $translatableMail = true,
         #[Autowire(param: 'lle_hermes.template_class')]
@@ -127,10 +124,6 @@ class PersonalizedTemplateType extends AbstractType
                 'required' => false,
                 'label' => 'field.custombounceemail',
                 'translation_domain' => 'LleHermesBundle',
-            ])
-            ->add('tenantId', HiddenType::class, [
-                'data' => $this->multiTenantManager->getTenantId(),
-                'label' => false,
             ]);
     }
 

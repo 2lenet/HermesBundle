@@ -69,6 +69,16 @@ class TemplateDatasource extends AbstractDoctrineDatasource
         return $template;
     }
 
+    /**
+     * show, edit, delete... load the template here, not with buildQueryBuilder(): same restriction as the list.
+     */
+    public function get($id): ?object
+    {
+        $template = parent::get($id);
+
+        return $template instanceof TemplateInterface && $template->getTenantId() === null ? $template : null;
+    }
+
     public function buildQueryBuilder(?DatasourceParams $requestParams): QueryBuilder
     {
         $qb = parent::buildQueryBuilder($requestParams);

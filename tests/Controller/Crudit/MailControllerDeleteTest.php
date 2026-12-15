@@ -23,6 +23,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -77,6 +78,35 @@ class MailControllerDeleteTest extends TestCase
         $this->assertSame(['crudit.flash.error.delete'], $session->getFlashBag()->get('danger'));
     }
 
+    /**
+     * The datasource gives nothing for an unknown mail or the mail of another tenant.
+     */
+    public function testAMailNotFoundIsNotDeleted(): void
+    {
+        $datasource = $this->createMock(DatasourceInterface::class);
+        $datasource->method('get')->willReturn(null);
+        $datasource->expects($this->never())->method('delete');
+        $session = new Session(new MockArraySessionStorage());
+        $controller = $this->newController($datasource, $session, true);
+
+        $response = $controller->delete($this->newRequest($session));
+
+        $this->assertInstanceOf(RedirectResponse::class, $response);
+        $this->assertSame(['crudit.flash.error.resource_not_found'], $session->getFlashBag()->get('danger'));
+    }
+
+    public function testTheAttachmentOfAnotherTenantIsNotFound(): void
+    {
+        $datasource = $this->createStub(DatasourceInterface::class);
+        $session = new Session(new MockArraySessionStorage());
+        $controller = $this->newController($datasource, $session, true, false);
+        $mail = $this->createMock(Mail::class);
+        $mail->expects($this->never())->method('getPathOfAttachement');
+
+        $this->expectException(NotFoundHttpException::class);
+        $controller->showAttachement($mail, 'file.pdf');
+    }
+
     private function newRequest(Session $session): Request
     {
         $request = new Request([], ['_token' => self::TOKEN], ['id' => 1]);
@@ -86,8 +116,12 @@ class MailControllerDeleteTest extends TestCase
         return $request;
     }
 
-    private function newController(DatasourceInterface $datasource, Session $session, bool $validToken): MailController
-    {
+    private function newController(
+        DatasourceInterface $datasource,
+        Session $session,
+        bool $validToken,
+        bool $owner = true,
+    ): MailController {
         $config = $this->createStub(MailCrudConfig::class);
         $config->method('getDatasource')->willReturn($datasource);
         $config->method('getName')->willReturn('HERMES_MAIL');
@@ -112,7 +146,7 @@ class MailControllerDeleteTest extends TestCase
         ]);
 
         $multiTenantManager = $this->createStub(MultiTenantManager::class);
-        $multiTenantManager->method('isOwner')->willReturn(true);
+        $multiTenantManager->method('isOwner')->willReturn($owner);
 
         $controller = new MailController(
             $config,

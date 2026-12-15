@@ -1,72 +1,56 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Lle\HermesBundle\Security;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Lle\EntityFileBundle\Entity\EntityFile;
-use Lle\HermesBundle\Contracts\MultiTenantInterface;
+use Lle\EntityFileBundle\Entity\EntityFileInterface;
 use Lle\HermesBundle\Entity\Mail;
+use Lle\HermesBundle\Service\MultiTenantManager;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
+/**
+ * The files attached to a mail follow the rights of the mail (show to read, edit to add or delete) and its tenant.
+ *
+ * @extends Voter<string, EntityFileInterface|Mail>
+ */
 class MailAttachmentVoter extends Voter
 {
+    public const string READ = 'ROLE_HERMES_MAIL_READATTACHMENT';
+    public const string WRITE = 'ROLE_HERMES_MAIL_WRITEATTACHMENT';
+    public const string DELETE = 'ROLE_HERMES_MAIL_DELETEATTACHMENT';
+
     public function __construct(
         protected EntityManagerInterface $em,
-        protected ParameterBagInterface $parameterBag,
         protected Security $security,
+        protected MultiTenantManager $multiTenantManager,
     ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return in_array($attribute, [
-            'ROLE_HERMES_MAIL_READATTACHMENT'
-        ]);
+        return in_array($attribute, [self::READ, self::WRITE, self::DELETE], true)
+            && ($subject instanceof EntityFileInterface || $subject instanceof Mail);
     }
 
-    /**
-     * @param EntityFile $subject
-     */
     protected function voteOnAttribute(
         string $attribute,
         mixed $subject,
         TokenInterface $token,
         ?Vote $vote = null
     ): bool {
-        if (!$this->security->isGranted('ROLE_HERMES_MAIL_SHOW')) {
+        if (!$this->security->isGranted('ROLE_HERMES_MAIL_' . ($attribute === self::READ ? 'SHOW' : 'EDIT'))) {
             return false;
         }
 
-        if ($this->isMultiTenantEnabled()) {
-            $tenantId = $this->getTenantId($token);
-            $mail = $this->em->getRepository(Mail::class)->find($subject->getEntityId());
-            if ($tenantId && $mail && $mail->getTenantId() !== $tenantId) {
-                return false;
-            }
-        }
+        $mail = $subject instanceof Mail
+            ? $subject
+            : $this->em->getRepository(Mail::class)->find($subject->getEntityId());
 
-        return true;
-    }
-
-    public function isMultiTenantEnabled(): bool
-    {
-        if ($this->parameterBag->get('lle_hermes.tenant_class')) {
-            return true;
-        }
-
-        return false;
-    }
-
-    public function getTenantId(TokenInterface $token): ?int
-    {
-        /** @var ?MultiTenantInterface $user */
-        /** @phpstan-ignore-next-line */
-        $user = $token->getUser();
-
-        return $user?->getTenantId();
+        return $mail !== null && $this->multiTenantManager->isOwner($mail);
     }
 }
