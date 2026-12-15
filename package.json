@@ -37,6 +37,6 @@
     "devDependencies": {
         "file-loader": "^6.2.0",
         "sass": "^1.95.1",
-        "sass-loader": "^13.3.2"
+        "sass-loader": "^17.1.1"
     }
 }
