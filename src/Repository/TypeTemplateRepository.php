@@ -36,7 +36,7 @@ class TypeTemplateRepository extends ServiceEntityRepository
      *
      * @return TypeTemplate[]
      */
-    public function findWithMails(?int $tenantId = null): array
+    public function findWithMails(?int $tenantId = null, ?\Closure $restrict = null): array
     {
         $qb = $this->createQueryBuilder('typeTemplate')
             ->distinct()
@@ -44,7 +44,10 @@ class TypeTemplateRepository extends ServiceEntityRepository
             ->join(Mail::class, 'mail', Join::WITH, 'mail.template = template')
             ->addOrderBy('typeTemplate.label', 'ASC');
 
-        if ($tenantId) {
+        if ($restrict) {
+            // what the user reaches (MultiTenantManager::filterByTenant()), given the query builder and its alias
+            $restrict($qb, 'mail');
+        } elseif ($tenantId) {
             $qb->andWhere('mail.tenantId = :tenantId')
                 ->setParameter('tenantId', $tenantId);
         }

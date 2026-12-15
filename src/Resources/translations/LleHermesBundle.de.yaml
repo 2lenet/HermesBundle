@@ -135,6 +135,7 @@ field:
     date: Datum
     content: Inhalt
     custombounceemail: Benutzerdefinierte Bounce-E-Mail
+    tenant: Mandant
     type: Typ
     value: Wert
     datetime: Datum
@@ -241,6 +242,8 @@ flash:
     not_owner:
         email: Keine E-Mail gefunden
         recipient: Kein Empfänger gefunden
+        mail: Keine E-Mail gefunden
+        template: Keine Vorlage gefunden
     no_mail: Keine E-Mail gefunden
     mail_cancelled: Die E-Mail wurde erfolgreich gelöscht
     mail_resent: '%nb% Empfänger werden erneut gesendet'
@@ -261,6 +264,8 @@ modal:
         sendTestMail: Test-E-Mail senden an
 
 validator:
+    mjml:
+        invalid: Der Inhalt der Vorlage ist ungültig, laden Sie die Seite neu und versuchen Sie es erneut.
     twig_syntax:
         error: Die Vorlage hat Syntaxfehler
         forbidden: "Die Vorlage verwendet eine nicht erlaubte Anweisung: {{ error }}"

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lle\HermesBundle\Controller\Crudit;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use Lle\CruditBundle\Brick\BrickResponse\FlashBrickResponse;
 use Lle\CruditBundle\Controller\AbstractCrudController;
 use Lle\CruditBundle\Controller\TraitCrudController;
@@ -29,6 +30,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route('/mail')]
 class MailController extends AbstractCrudController
 {
+    use BatchResendFormTrait;
     use TraitCrudController {
         TraitCrudController::show as traitShow;
         TraitCrudController::delete as traitDelete;
@@ -57,12 +59,10 @@ class MailController extends AbstractCrudController
         $number = $request->query->getInt('number', 30);
         $page = $request->query->getInt('page', 1);
 
-        $tenantId = null;
-        if ($this->multiTenantManager->isMultiTenantEnabled()) {
-            $tenantId = $this->multiTenantManager->getTenantId();
-        }
+        // the mails of the tenant of the user; of no tenant for a user without tenant nor ROLE_HERMES_ALL_TENANTS
+        $restrict = fn (QueryBuilder $qb, string $alias) => $this->multiTenantManager->filterByTenant($qb, $alias);
 
-        $typeTemplates = $this->typeTemplateRepository->findWithMails($tenantId);
+        $typeTemplates = $this->typeTemplateRepository->findWithMails(null, $restrict);
         $typeId = $request->query->getInt('type');
         $currentType = null;
         foreach ($typeTemplates as $typeTemplate) {
@@ -72,7 +72,7 @@ class MailController extends AbstractCrudController
             }
         }
 
-        $mails = $this->mailRepository->getDashboardMails($page, $number, $tenantId, $currentType);
+        $mails = $this->mailRepository->getDashboardMails($page, $number, null, $currentType, $restrict);
 
         $total = count($mails);
         $from = $number * ($page - 1) + 1;
@@ -92,10 +92,14 @@ class MailController extends AbstractCrudController
         ]);
     }
 
-    #[Route('/send/{id}', name: 'lle_hermes_crudit_mail_send', methods: ['GET'])]
-    public function send(Mail $mail): RedirectResponse
+    #[Route('/send/{id}', name: 'lle_hermes_crudit_mail_send', methods: ['POST'])]
+    public function send(Request $request, Mail $mail): RedirectResponse
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_MAIL_SEND');
+
+        if (!$this->isCsrfValid($request)) {
+            return $this->redirectInvalidCsrf($request);
+        }
 
         if (!$this->multiTenantManager->isOwner($mail)) {
             $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.mail');
@@ -111,6 +115,11 @@ class MailController extends AbstractCrudController
     public function showAttachement(Mail $mail, string $file): ?BinaryFileResponse
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_MAIL_SHOW');
+
+        // a 404, like a mail that does not exist: nothing tells that the mail of another tenant is there
+        if (!$this->multiTenantManager->isOwner($mail)) {
+            throw $this->createNotFoundException();
+        }
 
         $path = $mail->getPathOfAttachement($file);
         if (!$path) {
@@ -153,10 +162,14 @@ class MailController extends AbstractCrudController
         return $this->traitDelete($request);
     }
 
-    #[Route('/send_testmail/{id}', name: 'lle_hermes_crudit_mail_send_testmail', methods: ['GET'])]
+    #[Route('/send_testmail/{id}', name: 'lle_hermes_crudit_mail_send_testmail', methods: ['POST'])]
     public function sendTestMail(Mail $mail, Request $request): RedirectResponse
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_MAIL_SENDTESTMAIL');
+
+        if (!$this->isCsrfValid($request)) {
+            return $this->redirectInvalidCsrf($request);
+        }
 
         if (!$this->multiTenantManager->isOwner($mail)) {
             $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.mail');
@@ -164,8 +177,8 @@ class MailController extends AbstractCrudController
             return $this->redirectToRoute($this->config->getRootRoute() . '_index');
         }
 
-        $email = $request->query->get('email');
-        if (!$email) {
+        $email = $request->request->get('email');
+        if (!is_string($email) || $email === '') {
             $this->addFlash(FlashBrickResponse::ERROR, 'flash.no_email');
 
             return $this->redirectToRoute($this->config->getRootRoute() . '_index');
@@ -194,9 +207,13 @@ class MailController extends AbstractCrudController
     }
 
     #[IsGranted('ROLE_HERMES_MAIL_CANCEL')]
-    #[Route('/cancel/{id}')]
-    public function cancel(Mail $mail): Response
+    #[Route('/cancel/{id}', methods: ['POST'])]
+    public function cancel(Request $request, Mail $mail): Response
     {
+        if (!$this->isCsrfValid($request)) {
+            return $this->redirectInvalidCsrf($request);
+        }
+
         if (!$this->multiTenantManager->isOwner($mail)) {
             $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.mail');
 
@@ -212,9 +229,13 @@ class MailController extends AbstractCrudController
     }
 
     #[IsGranted('ROLE_HERMES_MAIL_RESEND')]
-    #[Route('/resend/{id}', name: 'lle_hermes_crudit_mail_resend')]
-    public function resend(Mail $mail): RedirectResponse
+    #[Route('/resend/{id}', name: 'lle_hermes_crudit_mail_resend', methods: ['POST'])]
+    public function resend(Request $request, Mail $mail): RedirectResponse
     {
+        if (!$this->isCsrfValid($request)) {
+            return $this->redirectInvalidCsrf($request);
+        }
+
         if (!$this->multiTenantManager->isOwner($mail)) {
             $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.mail');
 
@@ -236,13 +257,16 @@ class MailController extends AbstractCrudController
     }
 
     #[IsGranted('ROLE_HERMES_MAIL_BATCH_RESEND')]
-    #[Route('/batch-resend', name: 'lle_hermes_crudit_mail_batch_resend')]
+    #[Route('/batch-resend', name: 'lle_hermes_crudit_mail_batch_resend', methods: ['POST'])]
     public function batchResend(Request $request): RedirectResponse
     {
-        $ids = array_filter(explode(',', (string)$request->query->get('ids')));
-        $allPage = $request->query->get('all_page');
+        $selection = $this->readBatchResendForm($request);
+        if ($selection === null) {
+            return $this->redirectInvalidCsrf($request);
+        }
+        $ids = $selection['ids'];
 
-        if ($allPage) {
+        if ($selection['allPage']) {
             $mails = $this->config->getDatasource()->list(
                 $this->config->getDatasourceParams($request)->setLimit(0)
             );

@@ -69,6 +69,21 @@ class TemplateDatasource extends AbstractDoctrineDatasource
         return $template;
     }
 
+    /**
+     * This screen lists the global templates only (see buildQueryBuilder()), but get(), which the show, edit and
+     * delete of Crudit go through, does not apply that filter: the template of a tenant is answered as a template
+     * that does not exist. Tenants edit theirs in the personalized templates.
+     */
+    public function get($id): ?object
+    {
+        $template = parent::get($id);
+        if ($template instanceof TemplateInterface && $template->getTenantId() !== null) {
+            return null;
+        }
+
+        return $template;
+    }
+
     public function buildQueryBuilder(?DatasourceParams $requestParams): QueryBuilder
     {
         $qb = parent::buildQueryBuilder($requestParams);

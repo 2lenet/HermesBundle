@@ -135,6 +135,7 @@ field:
     date: Date
     content: Content
     custombounceemail: Custom bounce email
+    tenant: Tenant
     type: Type
     value: Value
     datetime: Date
@@ -241,6 +242,8 @@ flash:
     not_owner:
         email: No mail found
         recipient: No recipient found
+        mail: No mail found
+        template: No template found
     no_mail: No mail found
     mail_cancelled: The mail has been successfully cancelled
     mail_resent: '%nb% recipient(s) will be resent'
@@ -261,6 +264,8 @@ modal:
         sendTestMail: Send a test mail to
 
 validator:
+    mjml:
+        invalid: The template content is invalid, reload the page and try again.
     twig_syntax:
         error: The template has syntax errors
         forbidden: "The template uses a forbidden instruction: {{ error }}"

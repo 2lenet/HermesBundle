@@ -199,20 +199,31 @@ All keys live under the `lle_hermes` root in `config/packages/lle_hermes.yaml`:
 | Key | Type | Required | Default | Purpose |
 | --- | --- | --- | --- | --- |
 | `root_dir` | string | yes | — | Project root directory (typically `%kernel.project_dir%`). |
-| `app_secret` | string | yes | — | Secret used to sign unsubscribe and tracking links. |
+| `app_secret` | string (16 characters at least) | yes | — | Secret used to sign unsubscribe, consent and tracking links. Do not reuse the one of the application: give Hermes its own. |
 | `app_domain` | string | yes | — | Public domain used to build links. No protocol. |
 | `bounce_host` | string | yes | — | POP/IMAP host that collects bounces. |
-| `bounce_port` | string | yes | — | Port for the bounce mailbox. |
+| `bounce_port` | int (1-65535) | yes | — | Port for the bounce mailbox. |
 | `bounce_user` | string | yes | — | Username for the bounce mailbox. |
 | `bounce_password` | string | yes | — | Password for the bounce mailbox. |
+| `bounce_encryption` | `ssl`\|`tls`\|`none` | no | `ssl` | Connection to the bounce mailbox: `ssl` (implicit TLS, usually port 995), `tls` (STARTTLS) or `none`. |
+| `bounce_validate_cert` | bool | no | `true` | Verify the certificate of the bounce mailbox. Only turn it off for a server you control. |
+| `bounce_rejected` | string | no | `delete` | What becomes of a message that looks like a bounce but names nobody that Hermes sent to (forged, or sent before `bounce_verp`): `delete` or `keep` it in the mailbox. |
+| `bounce_verp` | bool | no | `false` | Sign the return path of the mails (`bounce+r<id>.<signature>@domain`) and only accept the bounces that carry it. Needs a mailbox that accepts `+tag` addresses. See [bounce.md](bounce.md). |
 | `attachment_path` | string | no | `/data/hermes/attachments/` | Filesystem path where attachments are stored. |
 | `upload_path` | string | no | `/upload/images/` | Path where images decoded from base64 are written. |
+| `max_base64_images` | int | no | `20` | Most base64 images hosted for one mail (each one at most 5 MB, png, jpeg or gif). The others stay in the HTML, where some mail clients do not show them. `0` hosts none. |
 | `menu_icons` | bool | no | `true` | Show icons in the Crudit menu entries. |
 | `menu_icon_style` | `image`\|`fontawesome` | no | `image` | Icon shown when `menu_icons` is on: the Hermes logo on every entry (default, unchanged), or the Hermes logo (PNG) on the main entry and one Font Awesome icon per sub-entry. |
 | `menu_separator` | bool | no | `false` | Add a separator above the Hermes entry in the Crudit menu, displayed only when the menu is (same role). |
 | `recipient_error_retry` | int | no | `3` | Max `EmailError.nbError` value before a recipient is skipped by templates with `sendToErrors=false`. |
 | `tenant_class` | string\|null | no | `null` | FQCN of the tenant entity when multi-tenant is enabled. |
-| `attachment_nb_days_before_deletion` | int | no | `365` | Retention of mail attachments before cleanup. |
+| `tenant_autocomplete_route` | string\|null | no | `null` | Route of the autocomplete of the tenants, used by a user without tenant to choose the tenant of a new personalized template. `null`: the route Crudit guesses from `tenant_class` (`app_crudit_<entity>_autocomplete`). |
+| `attachment_nb_days_before_deletion` | int (1 at least) | no | `365` | Retention of mail attachments before cleanup. |
+| `tracking.legacy_links_until` | string (`Y-m-d`)\|null | no | `null` | Last day the tracking URLs of mails sent before they were signed (no `s` parameter) are accepted. `null`: always. Set it once those mails are no longer opened: an unsigned URL lets anyone read the other links of the mail. |
+| `tokens.legacy_md5_until` | string (`Y-m-d`)\|null | no | `null` | Last day the unsubscription and consent links of mails sent before the HMAC tokens (`md5(email . app_secret)`) are accepted. `null`: always. An unsubscription link must keep working: set it far enough. |
+| `transports` | map name => DSN | no | `[]` | Mail transports a mail can name: `Mail::setDsn('@name')`. The DSN stays in the configuration (use an environment variable), never in the database. Any scheme. |
+| `dsn_schemes` | string[] | no | `['smtp', 'smtps']` | Schemes accepted for a DSN stored on a mail (`Mail::setDsn()`). `sendmail` runs a command: do not add it. |
+| `mail_twig.max_range` | int | no | `10000` | Most items `range()` and `..` may build in a mail template. |
 | `translatable_mail` | bool | no | `true` | Enable Gedmo translatable fields on `Template`. See above. |
 | `mail_twig.extensions` | string[] | no | `[]` | Service ids of project Twig extensions added to the mail environment. |
 | `mail_twig.sandbox.enabled` | bool | no | `true` | Sandbox mail templates. See [Mail templates Twig environment](#mail-templates-twig-environment). |

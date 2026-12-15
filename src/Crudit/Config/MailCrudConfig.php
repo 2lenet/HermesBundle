@@ -16,6 +16,7 @@ use Lle\CruditBundle\Dto\Path;
 use Lle\EntityFileBundle\Crudit\Brick\EntityFileBrickConfig;
 use Lle\HermesBundle\Crudit\Datasource\MailDatasource;
 use Lle\HermesBundle\Entity\Mail;
+use Lle\HermesBundle\Form\Type\BatchResendType;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 class MailCrudConfig extends AbstractCrudConfig
@@ -167,6 +168,7 @@ class MailCrudConfig extends AbstractCrudConfig
             Icon::new('paper-plane'),
         )
             ->setIsBatch()
+            ->setForm(BatchResendType::class)
             ->setRole('ROLE_HERMES_MAIL_BATCH_RESEND')
             ->setCssClass('btn btn-sm crudit-batch-dropdown-item dropdown-item crudit-action');
 
@@ -212,7 +214,8 @@ class MailCrudConfig extends AbstractCrudConfig
             ->setDisplayIf((fn(Mail $mail) => $mail->getStatus() === Mail::STATUS_SENDING))
             ->setRole('ROLE_HERMES_MAIL_CANCEL')
             ->setCssClass('btn btn-danger btn-sm')
-            ->setConfirmModal(true);
+            ->setConfirmModal(true)
+            ->setMethod('POST');
 
         $actions[self::ACTION_RESEND] = ItemAction::new(
             'action.resend',
@@ -269,7 +272,8 @@ class MailCrudConfig extends AbstractCrudConfig
             ->setDisplayIf((fn(Mail $mail) => $mail->getStatus() === Mail::STATUS_SENDING))
             ->setRole('ROLE_HERMES_MAIL_CANCEL')
             ->setCssClass('btn btn-danger btn-sm ms-1')
-            ->setConfirmModal(true);
+            ->setConfirmModal(true)
+            ->setMethod('POST');
 
         $actions[self::ACTION_RESEND] = ItemAction::new(
             'action.resend',

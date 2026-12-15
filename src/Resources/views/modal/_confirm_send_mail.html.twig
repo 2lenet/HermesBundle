@@ -9,8 +9,11 @@
         <button type="button" class="btn btn-danger" data-bs-dismiss="modal">
             {{ 'crudit.modal.cancel'|trans({}, 'LleCruditBundle') }}
         </button>
-        <a href="{{ path(action.path.route, params) }}" type="button" class="btn btn-secondary">
-            {{ 'action.send'|trans({}, 'LleHermesBundle') }}
-        </a>
+        <form method="post" action="{{ path(action.path.route, params) }}" class="d-inline">
+            <input type="hidden" name="_token" value="{{ csrf_token('crudit') }}">
+            <button type="submit" class="btn btn-secondary">
+                {{ 'action.send'|trans({}, 'LleHermesBundle') }}
+            </button>
+        </form>
     </div>
 {% endblock %}

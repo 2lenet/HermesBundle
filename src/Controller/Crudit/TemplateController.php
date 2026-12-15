@@ -35,10 +35,20 @@ class TemplateController extends AbstractCrudController
         $this->config = $config;
     }
 
-    #[Route('/duplicate/{id}', name: 'lle_hermes_template_duplicate', methods: ['GET'])]
-    public function duplicate(TemplateInterface $template): Response
+    #[Route('/duplicate/{id}', name: 'lle_hermes_template_duplicate', methods: ['POST'])]
+    public function duplicate(Request $request, TemplateInterface $template): Response
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_TEMPLATE_DUPLICATE');
+
+        if (!$this->isCsrfValid($request)) {
+            return $this->redirectInvalidCsrf($request);
+        }
+
+        if (!$this->canRead($template)) {
+            $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.template');
+
+            return $this->redirectToRoute('lle_hermes_crudit_template_index');
+        }
 
         $code = $template->getCode() . '_COPY';
 
@@ -56,10 +66,20 @@ class TemplateController extends AbstractCrudController
         return $this->redirectToRoute('lle_hermes_crudit_template_index');
     }
 
-    #[Route('/copy-for-tenant/{id}', name: 'lle_hermes_crudit_template_copyfortenant', methods: ['GET'])]
+    #[Route('/copy-for-tenant/{id}', name: 'lle_hermes_crudit_template_copyfortenant', methods: ['POST'])]
     public function copyForTenant(TemplateInterface $template, Request $request): Response
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_TEMPLATE_COPYFORTENANT');
+
+        if (!$this->isCsrfValid($request)) {
+            return $this->redirectInvalidCsrf($request);
+        }
+
+        if (!$this->canRead($template)) {
+            $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.template');
+
+            return $this->redirectToRoute('lle_hermes_crudit_template_index');
+        }
 
         /** @var class-string $tenantClass */
         $tenantClass = $this->multiTenantManager->getTenantClass();
@@ -80,5 +100,13 @@ class TemplateController extends AbstractCrudController
         $this->addFlash(FlashBrickResponse::SUCCESS, 'flash.copy_for_tenants');
 
         return $this->redirectToRoute('lle_hermes_crudit_personalizedtemplate_index');
+    }
+
+    /**
+     * A global template (no tenant) is the model every tenant copies; the template of a tenant is only for it.
+     */
+    protected function canRead(TemplateInterface $template): bool
+    {
+        return $template->getTenantId() === null || $this->multiTenantManager->isOwner($template);
     }
 }

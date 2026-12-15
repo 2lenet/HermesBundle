@@ -22,6 +22,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route('/recipient')]
 class RecipientController extends AbstractCrudController
 {
+    use BatchResendFormTrait;
     use TraitCrudController {
         TraitCrudController::show as traitShow;
     }
@@ -50,10 +51,14 @@ class RecipientController extends AbstractCrudController
         return $this->traitShow($request, $recipient);
     }
 
-    #[Route('/resend/{id}', name: 'lle_hermes_crudit_recipient_resend')]
-    public function resend(Recipient $recipient): RedirectResponse
+    #[Route('/resend/{id}', name: 'lle_hermes_crudit_recipient_resend', methods: ['POST'])]
+    public function resend(Request $request, Recipient $recipient): RedirectResponse
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_RECIPIENT_RESEND');
+
+        if (!$this->isCsrfValid($request)) {
+            return $this->redirectInvalidCsrf($request);
+        }
 
         if (!$this->multiTenantManager->isOwner($recipient)) {
             $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.recipient');
@@ -85,13 +90,16 @@ class RecipientController extends AbstractCrudController
     }
 
     #[IsGranted('ROLE_HERMES_RECIPIENT_BATCH_RESEND')]
-    #[Route('/batch-resend', name: 'lle_hermes_crudit_recipient_batch_resend')]
+    #[Route('/batch-resend', name: 'lle_hermes_crudit_recipient_batch_resend', methods: ['POST'])]
     public function batchResend(Request $request): RedirectResponse
     {
-        $ids = array_filter(explode(',', (string)$request->query->get('ids')));
-        $allPage = $request->query->get('all_page');
+        $selection = $this->readBatchResendForm($request);
+        if ($selection === null) {
+            return $this->redirectInvalidCsrf($request);
+        }
+        $ids = $selection['ids'];
 
-        if ($allPage) {
+        if ($selection['allPage']) {
             $recipients = $this->config->getDatasource()->list(
                 $this->config->getDatasourceParams($request)->setLimit(0)
             );

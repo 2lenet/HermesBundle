@@ -6,32 +6,39 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 class ConsentTokenManager
 {
-    protected readonly string $secret;
+    private const PURPOSE = 'consent';
+    private const PURPOSE_CONFIRM = 'consent_confirm';
 
-    public function __construct(ParameterBagInterface $parameters)
+    protected readonly TokenSigner $tokenSigner;
+
+    public function __construct(ParameterBagInterface $parameters, ?TokenSigner $tokenSigner = null)
     {
-        /** @var string $secret */
-        $secret = $parameters->get('lle_hermes.app_secret');
-        $this->secret = $secret;
+        $this->tokenSigner = $tokenSigner ?? new TokenSigner($parameters);
     }
 
     public function getToken(string $email): string
     {
-        return md5($email . $this->secret);
+        return $this->tokenSigner->sign(self::PURPOSE, $email);
     }
 
     public function isTokenValid(string $email, string $token): bool
     {
-        return $token === $this->getToken($email);
+        return $this->tokenSigner->isValid($token, $email, self::PURPOSE, $email);
     }
 
     public function getConfirmToken(string $email, bool $value): string
     {
-        return md5($email . ($value ? '1' : '0') . $this->secret);
+        return $this->tokenSigner->sign(self::PURPOSE_CONFIRM, $email, $value ? '1' : '0');
     }
 
     public function isConfirmTokenValid(string $email, bool $value, string $token): bool
     {
-        return $token === $this->getConfirmToken($email, $value);
+        return $this->tokenSigner->isValid(
+            $token,
+            $email . ($value ? '1' : '0'),
+            self::PURPOSE_CONFIRM,
+            $email,
+            $value ? '1' : '0',
+        );
     }
 }

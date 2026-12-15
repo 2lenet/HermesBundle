@@ -6,7 +6,6 @@ use Lle\HermesBundle\Command\SendCommand;
 use Lle\HermesBundle\Service\Sender;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -25,10 +24,8 @@ class SendCommandTest extends TestCase
     {
         parent::setUp();
         $this->sender = $this->createMock(Sender::class);
-        $application = new Application();
-        $application->addCommand(new SendCommand($this->sender));
-        $command = $application->find('lle:hermes:send');
-        $this->commandTester = new CommandTester($command);
+        // the command alone: Application::add() (Symfony < 7.4) and addCommand() (>= 7.4) are not in every version
+        $this->commandTester = new CommandTester(new SendCommand($this->sender));
     }
 
     public function testExecute(): void

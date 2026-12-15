@@ -50,3 +50,10 @@ If multitenant is configured, you can override the templates.
 
 2. The template is copied, you can personalize it as you want. It is visible in the Personalized templates screen.
 ![Personalized templates page list](./img/personalized-template-list.png)
+
+## Administrators of all the tenants
+
+A user that has a tenant only reaches what belongs to it. To see every tenant (lists, show, edit, delete, attachments),
+a user needs **both** no tenant (`getTenantId()` returns `null`) and the role `ROLE_HERMES_ALL_TENANTS`: a missing tenant
+alone opens nothing. Such an administrator chooses the tenant of a new personalized template in the form (the
+autocomplete route of the tenants is `lle_hermes.tenant_autocomplete_route`, Crudit guesses it by default).

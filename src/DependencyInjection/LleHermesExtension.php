@@ -7,10 +7,13 @@ use Lle\HermesBundle\Entity\Template;
 use Lle\HermesBundle\Repository\TemplateRepository;
 use Lle\HermesBundle\Contracts\TemplateRepositoryInterface;
 use Lle\HermesBundle\Repository\TranslatableTemplateRepository;
+use Lle\HermesBundle\Security\MailAttachmentVoter;
+use Lle\HermesBundle\Security\TemplateAttachmentVoter;
 use Lle\HermesBundle\Service\MailBuilder;
 use Lle\HermesBundle\Translatable\TranslatableTemplate;
 use Lle\HermesBundle\Twig\HermesConsentExtension;
 use Lle\HermesBundle\Twig\HermesExtension;
+use Lle\HermesBundle\Twig\MailRangeExtension;
 use Lle\HermesBundle\Twig\MailSecurityPolicyFactory;
 use Lle\HermesBundle\Twig\MailTwigEnvironment;
 use Lle\HermesBundle\Validator\TwigSyntaxValidator;
@@ -70,23 +73,36 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('lle_hermes.root_dir', $processedConfig['root_dir']);
         $container->setParameter('lle_hermes.attachment_path', $processedConfig['attachment_path']);
         $container->setParameter('lle_hermes.upload_path', $processedConfig['upload_path']);
+        $container->setParameter('lle_hermes.max_base64_images', $processedConfig['max_base64_images']);
         $container->setParameter('lle_hermes.app_secret', $processedConfig['app_secret']);
         $container->setParameter('lle_hermes.app_domain', $processedConfig['app_domain']);
         $container->setParameter('lle_hermes.bounce_host', $processedConfig['bounce_host']);
         $container->setParameter('lle_hermes.bounce_port', $processedConfig['bounce_port']);
         $container->setParameter('lle_hermes.bounce_user', $processedConfig['bounce_user']);
         $container->setParameter('lle_hermes.bounce_password', $processedConfig['bounce_password']);
+        $container->setParameter('lle_hermes.bounce_encryption', $processedConfig['bounce_encryption']);
+        $container->setParameter('lle_hermes.bounce_validate_cert', $processedConfig['bounce_validate_cert']);
+        $container->setParameter('lle_hermes.bounce_verp', $processedConfig['bounce_verp']);
+        $container->setParameter('lle_hermes.bounce_rejected', $processedConfig['bounce_rejected']);
         $container->setParameter('lle_hermes.menu_icons', $processedConfig['menu_icons']);
         $container->setParameter('lle_hermes.menu_icon_style', $processedConfig['menu_icon_style']);
         $container->setParameter('lle_hermes.menu_separator', $processedConfig['menu_separator']);
         $container->setParameter('lle_hermes.recipient_error_retry', $processedConfig['recipient_error_retry']);
         $container->setParameter('lle_hermes.recipient_max_retry', $processedConfig['recipient_max_retry']);
         $container->setParameter('lle_hermes.tenant_class', $processedConfig['tenant_class']);
+        $container->setParameter('lle_hermes.tenant_autocomplete_route', $processedConfig['tenant_autocomplete_route']);
         $container->setParameter(
             'lle_hermes.attachment_nb_days_before_deletion',
             $processedConfig['attachment_nb_days_before_deletion']
         );
         $container->setParameter('lle_hermes.translatable_mail', $processedConfig['translatable_mail']);
+        $container->setParameter('lle_hermes.transports', $processedConfig['transports']);
+        $container->setParameter('lle_hermes.dsn_schemes', $processedConfig['dsn_schemes']);
+        $container->setParameter('lle_hermes.tokens_legacy_md5_until', $processedConfig['tokens']['legacy_md5_until']);
+        $container->setParameter(
+            'lle_hermes.tracking_legacy_links_until',
+            $processedConfig['tracking']['legacy_links_until'],
+        );
 
         $translatableMail = $processedConfig['translatable_mail'];
         $templateClass = $translatableMail ? TranslatableTemplate::class : Template::class;
@@ -115,6 +131,7 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
     /**
      * @param array{
      *     extensions: string[],
+     *     max_range: int,
      *     sandbox: array{
      *         enabled: bool,
      *         allowed_tags: string[],
@@ -125,7 +142,8 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
      */
     private function registerMailTwigEnvironment(ContainerBuilder $container, array $config): void
     {
-        $extensions = [new Reference(HermesConsentExtension::class)];
+        $extensions = [new Reference(HermesConsentExtension::class), new Reference(MailRangeExtension::class)];
+        $container->setParameter('lle_hermes.mail_twig_max_range', $config['max_range']);
         foreach (self::OPTIONAL_MAIL_TWIG_EXTENSIONS as $serviceId) {
             $extensions[] = new Reference($serviceId, ContainerInterface::IGNORE_ON_INVALID_REFERENCE);
         }
@@ -173,12 +191,16 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
                 'attached_file' => [
                     'class' => $templateClass,
                     'storage_adapter' => 'lle_entity_file.storage.default',
-                    'role' => 'PUBLIC_ACCESS',
+                    'role' => TemplateAttachmentVoter::READ,
+                    'role_write' => TemplateAttachmentVoter::WRITE,
+                    'role_delete' => TemplateAttachmentVoter::DELETE,
                 ],
                 'mail_attached_file' => [
                     'class' => 'Lle\\HermesBundle\\Entity\\Mail',
                     'storage_adapter' => 'lle_entity_file.storage.default',
-                    'role' => 'ROLE_HERMES_MAIL_READATTACHMENT',
+                    'role' => MailAttachmentVoter::READ,
+                    'role_write' => MailAttachmentVoter::WRITE,
+                    'role_delete' => MailAttachmentVoter::DELETE,
                 ],
             ],
         ]);

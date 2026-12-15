@@ -8,11 +8,14 @@ use Lle\HermesBundle\DependencyInjection\LleHermesExtension;
 use Lle\HermesBundle\Service\MailBuilder;
 use Lle\HermesBundle\Twig\HermesConsentExtension;
 use Lle\HermesBundle\Twig\HermesExtension;
+use Lle\HermesBundle\Twig\MailRangeExtension;
 use Lle\HermesBundle\Twig\MailSecurityPolicyFactory;
 use Lle\HermesBundle\Twig\MailTwigEnvironment;
 use Lle\HermesBundle\Validator\TwigSyntaxValidator;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\Compiler\MergeExtensionConfigurationPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ParameterBag\EnvPlaceholderParameterBag;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
@@ -21,7 +24,7 @@ class MailTwigConfigurationTest extends TestCase
 {
     private const REQUIRED_CONFIG = [
         'root_dir' => '/app',
-        'app_secret' => 'secret',
+        'app_secret' => 'a-secret-of-its-own',
         'app_domain' => 'example.com',
         'bounce_host' => 'localhost',
         'bounce_port' => 993,
@@ -37,6 +40,7 @@ class MailTwigConfigurationTest extends TestCase
 
         self::assertEquals([
             new Reference(HermesConsentExtension::class),
+            new Reference(MailRangeExtension::class),
             new Reference('twig.extension.routing', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
             new Reference('twig.extension.trans', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
             new Reference('twig.extension.intl', ContainerInterface::IGNORE_ON_INVALID_REFERENCE),
@@ -113,6 +117,27 @@ class MailTwigConfigurationTest extends TestCase
 
         self::assertSame(MailTwigEnvironment::class, (string) $alias);
         self::assertTrue($alias->isPublic());
+    }
+
+    /**
+     * The values that come from `%env(...)%` are only known when the container is built: the typed nodes accept them.
+     */
+    public function testEnvironmentPlaceholdersAreAcceptedByTheTypedNodes(): void
+    {
+        $container = new ContainerBuilder(new EnvPlaceholderParameterBag());
+        $container->registerExtension(new LleHermesExtension());
+        $container->loadFromExtension('lle_hermes', array_merge(self::REQUIRED_CONFIG, [
+            'app_secret' => '%env(HERMES_SECRET)%',
+            'bounce_port' => '%env(int:HERMES_PORT)%',
+            'recipient_error_retry' => '%env(int:HERMES_RETRY)%',
+            'recipient_max_retry' => '%env(int:HERMES_RETRY)%',
+            'attachment_nb_days_before_deletion' => '%env(int:HERMES_DAYS)%',
+        ]));
+
+        (new MergeExtensionConfigurationPass())->process($container);
+
+        self::assertTrue($container->hasParameter('lle_hermes.bounce_port'));
+        self::assertTrue($container->hasParameter('lle_hermes.attachment_nb_days_before_deletion'));
     }
 
     private function load(array $config): ContainerBuilder

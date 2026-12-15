@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Lle\HermesBundle\Form;
 
+use Lle\CruditBundle\Form\Type\AutocompleteType;
 use Lle\CruditBundle\Form\Type\GroupType;
+use Lle\HermesBundle\Contracts\TemplateInterface;
 use Lle\HermesBundle\Entity\Template;
 use Lle\HermesBundle\Form\Type\MailHtmlType;
 use Lle\HermesBundle\Form\Type\MjmlType;
@@ -13,22 +15,26 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
-use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 class PersonalizedTemplateType extends AbstractType
 {
     use TranslatableFieldsTrait;
 
     public function __construct(
-        protected MultiTenantManager $multiTenantManager,
+        protected readonly MultiTenantManager $multiTenantManager,
         #[Autowire(param: 'lle_hermes.translatable_mail')]
         bool $translatableMail = true,
         #[Autowire(param: 'lle_hermes.template_class')]
         private string $templateClass = Template::class,
+        #[Autowire(param: 'lle_hermes.tenant_autocomplete_route')]
+        private readonly ?string $tenantAutocompleteRoute = null,
     ) {
         $this->translatableMail = $translatableMail;
     }
@@ -127,11 +133,45 @@ class PersonalizedTemplateType extends AbstractType
                 'required' => false,
                 'label' => 'field.custombounceemail',
                 'translation_domain' => 'LleHermesBundle',
-            ])
-            ->add('tenantId', HiddenType::class, [
-                'data' => $this->multiTenantManager->getTenantId(),
-                'label' => false,
             ]);
+
+        $this->addTenantChoice($builder, $options['data']);
+    }
+
+    /**
+     * A user that has a tenant creates the template for it (PersonalizedTemplateDatasource::newInstance()). One that
+     * has none must say which tenant the new template is for: without one it would be a global template, created
+     * from the other screen. The tenant of a template that exists is never changed.
+     */
+    private function addTenantChoice(FormBuilderInterface $builder, object $template): void
+    {
+        $manager = $this->multiTenantManager;
+        $tenantClass = $manager->getTenantClass();
+        if (
+            !$tenantClass
+            || !$manager->canSeeAllTenants()
+            || !$template instanceof TemplateInterface
+            || $template->getTenantId() !== null
+        ) {
+            return;
+        }
+
+        $builder->add('tenant', AutocompleteType::class, [
+            'class' => $tenantClass,
+            'route' => $this->tenantAutocompleteRoute,
+            'mapped' => false,
+            'required' => true,
+            'constraints' => [new NotBlank()],
+            'label' => 'field.tenant',
+            'translation_domain' => 'LleHermesBundle',
+        ]);
+        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $event): void {
+            $tenant = $event->getForm()->get('tenant')->getData();
+            $template = $event->getData();
+            if ($template instanceof TemplateInterface && is_object($tenant) && method_exists($tenant, 'getId')) {
+                $template->setTenantId((int)$tenant->getId());
+            }
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

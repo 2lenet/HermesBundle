@@ -69774,7 +69774,8 @@ window.addEventListener('load', function () {
   document.querySelectorAll('.lle_hermes_mjml_editor').forEach(function (e) {
     var input = document.querySelector(e.dataset.input);
     var editor = grapesjs__WEBPACK_IMPORTED_MODULE_0__["default"].init({
-      fromElement: true,
+      components: e.dataset.mjml,
+      fromElement: false,
       storageManager: {
         type: null
       },

@@ -136,6 +136,7 @@ field:
     date: Date
     content: Contenu
     custombounceemail: E-mail bounce personnalisé
+    tenant: Tenant
     type: Type
     value: Valeur
     datetime: Date
@@ -241,6 +242,8 @@ flash:
     not_owner:
         email: Aucun mail trouvé
         recipient: Aucun destinataire trouvé
+        mail: Aucun mail trouvé
+        template: Aucun template trouvé
     no_mail: Aucun mail trouvé
     mail_cancelled: Le mail a bien été annulé
     mail_resent: '%nb% destinataire(s) vont être renvoyés'
@@ -261,6 +264,8 @@ modal:
         sendTestMail: Envoyer un mail de test à
 
 validator:
+    mjml:
+        invalid: Le contenu du modèle est invalide, rechargez la page et réessayez.
     twig_syntax:
         error: Le modèle présente des erreurs de syntaxe
         forbidden: "Le modèle utilise une instruction non autorisée : {{ error }}"

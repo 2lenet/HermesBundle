@@ -6,14 +6,17 @@ use Doctrine\ORM\EntityManagerInterface;
 use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Entity\Recipient;
 use Lle\HermesBundle\Entity\Template;
+use Lle\HermesBundle\Exception\NoMailFoundException;
 use Lle\HermesBundle\Repository\EmailErrorRepository;
 use Lle\HermesBundle\Repository\RecipientRepository;
 use Lle\HermesBundle\Repository\UnsubscribeEmailRepository;
 use Lle\HermesBundle\Service\ErrorLogger;
 use Lle\HermesBundle\Service\MailBuilder;
+use Lle\HermesBundle\Service\MailTransportFactory;
 use Lle\HermesBundle\Service\Sender;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\MailerInterface;
@@ -245,6 +248,230 @@ class SenderTest extends TestCase
     }
 
     /**
+     * Audit S11: an Error is not an Exception. It used to leave the recipient "sending" and stop the command.
+     */
+    public function testAnErrorOfTheRenderingFailsTheRecipientOnly(): void
+    {
+        $mailBuilder = $this->createMock(MailBuilder::class);
+        $mailBuilder->method('buildMail')->willThrowException(new \TypeError('Argument #1 must be of type string'));
+        $sender = $this->newSender($mailBuilder);
+        [$mail, $recipient] = $this->newMailAndRecipient();
+
+        $sent = (new \ReflectionClass(Sender::class))->getMethod('send')->invoke($sender, $mail, $recipient);
+
+        self::assertFalse($sent);
+        self::assertSame(Recipient::STATUS_ERROR, $recipient->getStatus());
+        self::assertSame(
+            'Fatal error with message : Argument #1 must be of type string',
+            $recipient->getErrorMessage(),
+        );
+        self::assertSame(0, $recipient->getRetryCount());
+        self::assertSame(Mail::STATUS_SENDING, $mail->getStatus());
+    }
+
+    public function testTheRecipientsAfterOneThatFailsWithAnErrorAreStillSent(): void
+    {
+        $mailBuilder = $this->createMock(MailBuilder::class);
+        $mailBuilder->method('buildMail')->willReturnCallback(
+            static fn (Mail $mail, Recipient $recipient): Email => $recipient->getToEmail() === 'bad@example.com'
+                ? throw new \Error('boom')
+                : (new Email())->from('a@example.com')->to('b@example.com')->text('hi'),
+        );
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::once())->method('send');
+        $sender = new Sender(
+            $this->getMockEntityManager(),
+            $this->getMockEmailErrorRepository(),
+            $mailer,
+            $mailBuilder,
+            $this->getMockParameterBag(),
+            $this->createMock(RecipientRepository::class),
+            $this->createMock(UnsubscribeEmailRepository::class),
+            new ErrorLogger($this->getMockEntityManager()),
+        );
+        $mail = (new Mail())->setStatus(Mail::STATUS_SENDING);
+        $bad = (new Recipient())->setMail($mail)->setToEmail('bad@example.com')->setStatus(Recipient::STATUS_SENDING);
+        $good = (new Recipient())->setMail($mail)->setToEmail('good@example.com')->setStatus(Recipient::STATUS_SENDING);
+
+        self::assertSame(1, $sender->sendAllRecipients([$bad, $good]));
+        self::assertSame(Recipient::STATUS_ERROR, $bad->getStatus());
+        self::assertSame(Recipient::STATUS_SENT, $good->getStatus());
+    }
+
+    /**
+     * Audit S9: the DSN of a mail is only used with an allowed scheme, and its error never repeats it.
+     */
+    public function testAMailWithADsnOfAnotherSchemeIsNotSent(): void
+    {
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::never())->method('send');
+        $mailBuilder = $this->createMock(MailBuilder::class);
+        $mailBuilder->expects(self::never())->method('buildMail');
+        $sender = new Sender(
+            $this->getMockEntityManager(),
+            $this->getMockEmailErrorRepository(),
+            $mailer,
+            $mailBuilder,
+            $this->getMockParameterBag(),
+            $this->createMock(RecipientRepository::class),
+            $this->createMock(UnsubscribeEmailRepository::class),
+            new ErrorLogger($this->getMockEntityManager()),
+            new MailTransportFactory(new ParameterBag([])),
+        );
+        [$mail, $recipient] = $this->newMailAndRecipient();
+        $mail->setDsn('sendmail://user:secret@default?command=/bin/touch%20/tmp/pwned');
+
+        $sent = (new \ReflectionClass(Sender::class))->getMethod('send')->invoke($sender, $mail, $recipient);
+
+        self::assertFalse($sent);
+        self::assertSame(Recipient::STATUS_ERROR, $recipient->getStatus());
+        self::assertStringContainsString('"sendmail" is not allowed', (string)$recipient->getErrorMessage());
+        self::assertStringNotContainsString('secret', (string)$recipient->getErrorMessage());
+    }
+
+    public function testAMailWithAReferenceIsSentByTheTransportOfTheConfiguration(): void
+    {
+        $mailer = $this->createMock(MailerInterface::class);
+        $mailer->expects(self::never())->method('send');
+        $transportMailer = $this->createMock(MailerInterface::class);
+        $transportMailer->expects(self::once())->method('send');
+        $factory = $this->createMock(MailTransportFactory::class);
+        $factory->expects(self::once())->method('getMailer')->with('@marketing')->willReturn($transportMailer);
+        $mailBuilder = $this->createMock(MailBuilder::class);
+        $mailBuilder->method('buildMail')->willReturn(
+            (new Email())->from('a@example.com')->to('b@example.com')->text('hi'),
+        );
+        $sender = new Sender(
+            $this->getMockEntityManager(),
+            $this->getMockEmailErrorRepository(),
+            $mailer,
+            $mailBuilder,
+            $this->getMockParameterBag(),
+            $this->createMock(RecipientRepository::class),
+            $this->createMock(UnsubscribeEmailRepository::class),
+            new ErrorLogger($this->getMockEntityManager()),
+            $factory,
+        );
+        [$mail, $recipient] = $this->newMailAndRecipient();
+        $mail->setDsn('@marketing');
+
+        $sent = (new \ReflectionClass(Sender::class))->getMethod('send')->invoke($sender, $mail, $recipient);
+
+        self::assertTrue($sent);
+        self::assertSame(Recipient::STATUS_SENT, $recipient->getStatus());
+    }
+
+    /**
+     * Audit Q2: a recipient is saved as soon as it is done (one flush, so that it is not sent again if the process
+     * stops); the totals and the status of the mail are computed once when the loop ends.
+     */
+    public function testOneFlushPerRecipientAndOneUpdateOfTheMailPerRun(): void
+    {
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('isOpen')->willReturn(true);
+        $em->expects(self::exactly(5 + 1))->method('flush');
+        $mailBuilder = $this->createMock(MailBuilder::class);
+        $mailBuilder->method('buildMail')->willReturn(new Email());
+        $sender = new Sender(
+            $em,
+            $this->getMockEmailErrorRepository(),
+            $this->getMockMailer(),
+            $mailBuilder,
+            $this->getMockParameterBag(),
+            $this->createMock(RecipientRepository::class),
+            $this->createMock(UnsubscribeEmailRepository::class),
+            new ErrorLogger($this->getMockEntityManager()),
+        );
+        $mail = (new Mail())->setStatus(Mail::STATUS_SENDING);
+        for ($i = 0; $i < 5; $i++) {
+            $mail->addRecipient(
+                (new Recipient())->setToEmail("r$i@example.com")->setStatus(Recipient::STATUS_SENDING),
+            );
+        }
+
+        $sent = $sender->sendAllRecipients($mail->getAllRecipients()->toArray());
+
+        self::assertSame(5, $sent);
+        self::assertSame(5, $mail->getTotalSended());
+        self::assertSame(5, $mail->getTotalToSend());
+        self::assertSame(Mail::STATUS_SENT, $mail->getStatus());
+    }
+
+    public function testTheMailsAreUpdatedEvenWhenTheLoopStopsOnARecipientWithoutMail(): void
+    {
+        $mailBuilder = $this->createMock(MailBuilder::class);
+        $mailBuilder->method('buildMail')->willReturn(new Email());
+        $sender = $this->newSender($mailBuilder);
+        $mail = (new Mail())->setStatus(Mail::STATUS_SENDING);
+        $first = (new Recipient())->setToEmail('first@example.com')->setStatus(Recipient::STATUS_SENDING);
+        $mail->addRecipient($first);
+        $orphan = (new Recipient())->setToEmail('orphan@example.com')->setStatus(Recipient::STATUS_SENDING);
+
+        try {
+            $sender->sendAllRecipients([$first, $orphan]);
+            self::fail('A recipient without mail is refused.');
+        } catch (NoMailFoundException) {
+            self::assertSame(Recipient::STATUS_SENT, $first->getStatus());
+            self::assertSame(1, $mail->getTotalSended());
+            self::assertSame(Mail::STATUS_SENT, $mail->getStatus());
+        }
+    }
+
+    public function testTheRecipientsOfSeveralMailsAreCountedPerMail(): void
+    {
+        $mailBuilder = $this->createMock(MailBuilder::class);
+        $mailBuilder->method('buildMail')->willReturnCallback(
+            static fn (Mail $mail, Recipient $recipient): Email => $recipient->getToEmail() === 'bad@example.com'
+                ? throw new RfcComplianceException('Invalid address')
+                : new Email(),
+        );
+        $sender = $this->newSender($mailBuilder);
+        $one = (new Mail())->setStatus(Mail::STATUS_SENDING);
+        $two = (new Mail())->setStatus(Mail::STATUS_SENDING);
+        $one->addRecipient((new Recipient())->setToEmail('a@example.com')->setStatus(Recipient::STATUS_SENDING));
+        $one->addRecipient((new Recipient())->setToEmail('b@example.com')->setStatus(Recipient::STATUS_SENDING));
+        $two->addRecipient((new Recipient())->setToEmail('bad@example.com')->setStatus(Recipient::STATUS_SENDING));
+
+        $sender->sendAllRecipients(
+            array_merge($one->getAllRecipients()->toArray(), $two->getAllRecipients()->toArray()),
+        );
+
+        self::assertSame(2, $one->getTotalSended());
+        self::assertSame(Mail::STATUS_SENT, $one->getStatus());
+        self::assertSame(0, $two->getTotalSended());
+        self::assertSame(1, $two->getTotalError());
+        self::assertSame(Mail::STATUS_ERROR, $two->getStatus());
+    }
+
+    private function newSender(MailBuilder $mailBuilder): Sender
+    {
+        return new Sender(
+            $this->getMockEntityManager(),
+            $this->getMockEmailErrorRepository(),
+            $this->getMockMailer(),
+            $mailBuilder,
+            $this->getMockParameterBag(),
+            $this->createMock(RecipientRepository::class),
+            $this->createMock(UnsubscribeEmailRepository::class),
+            new ErrorLogger($this->getMockEntityManager()),
+        );
+    }
+
+    /**
+     * @return array{Mail, Recipient}
+     */
+    private function newMailAndRecipient(): array
+    {
+        $mail = (new Mail())->setStatus(Mail::STATUS_SENDING);
+        $recipient = (new Recipient())
+            ->setMail($mail)
+            ->setToEmail('guest@example.com')
+            ->setStatus(Recipient::STATUS_SENDING);
+
+        return [$mail, $recipient];
+    }
+
+    /**
      * @return array<string, array{string, string[], string, int, int}>
      */
     public static function sendAllRecipientsProvider(): array
@@ -357,7 +584,10 @@ class SenderTest extends TestCase
 
     protected function getMockEntityManager(): EntityManagerInterface
     {
-        return $this->createMock(EntityManagerInterface::class);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('isOpen')->willReturn(true);
+
+        return $em;
     }
 
     protected function getMockParameterBag(): ParameterBagInterface

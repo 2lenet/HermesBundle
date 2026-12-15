@@ -16,8 +16,15 @@
 
     {% block consent_buttons %}
         <p>
-            <a href="{{ acceptUrl }}" class="btn btn-primary">{{ 'text.activateConsent'|trans({}, 'LleHermesBundle') }}</a>
-            <a href="{{ refuseUrl }}" class="btn btn-primary">{{ 'text.deactivateConsent'|trans({}, 'LleHermesBundle') }}</a>
+            {# POST forms: the consent is a change, which a prefetch or a scanner following the links must not make #}
+            <form method="post" action="{{ acceptUrl }}" class="d-inline">
+                <button type="submit"
+                        class="btn btn-primary">{{ 'text.activateConsent'|trans({}, 'LleHermesBundle') }}</button>
+            </form>
+            <form method="post" action="{{ refuseUrl }}" class="d-inline">
+                <button type="submit"
+                        class="btn btn-primary">{{ 'text.deactivateConsent'|trans({}, 'LleHermesBundle') }}</button>
+            </form>
         </p>
     {% endblock %}
 {% endblock %}
