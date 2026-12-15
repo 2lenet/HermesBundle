@@ -35,6 +35,16 @@ class MailDatasource extends AbstractDoctrineDatasource
         $this->filterset = $filterSet;
     }
 
+    /**
+     * show, edit, delete... load the mail here, not with buildQueryBuilder(): nothing of another tenant.
+     */
+    public function get($id): ?object
+    {
+        $mail = parent::get($id);
+
+        return $mail instanceof Mail && $this->multiTenantManager->isOwner($mail) ? $mail : null;
+    }
+
     public function buildQueryBuilder(?DatasourceParams $requestParams): QueryBuilder
     {
         $qb = parent::buildQueryBuilder($requestParams);

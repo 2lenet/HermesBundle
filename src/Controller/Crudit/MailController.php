@@ -112,6 +112,10 @@ class MailController extends AbstractCrudController
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_MAIL_SHOW');
 
+        if (!$this->multiTenantManager->isOwner($mail)) {
+            throw $this->createNotFoundException();
+        }
+
         $path = $mail->getPathOfAttachement($file);
         if (!$path) {
             return null;
@@ -139,16 +143,8 @@ class MailController extends AbstractCrudController
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_MAIL_DELETE');
 
-        /** @var Mail $mail */
-        $mail = $this->getResource($request, false);
-
-        if (!$this->multiTenantManager->isOwner($mail)) {
-            $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.mail');
-
-            return $this->redirectToRoute($this->config->getRootRoute() . '_index');
-        }
-
-        // traitDelete() checks the token, the role on the mail and Mail::canDelete(); the attachments go with the
+        // the datasource gives nothing for the mail of another tenant: "not found" message of traitDelete();
+        // traitDelete() also checks the token, the role on the mail and Mail::canDelete(); the attachments go with the
         // mail (MailAttachmentListener), never when the delete is refused
         return $this->traitDelete($request);
     }

@@ -9,6 +9,7 @@ use Doctrine\ORM\QueryBuilder;
 use Lle\CruditBundle\Datasource\AbstractDoctrineDatasource;
 use Lle\CruditBundle\Datasource\DatasourceParams;
 use Lle\CruditBundle\Filter\FilterState;
+use Lle\HermesBundle\Contracts\TemplateInterface;
 use Lle\HermesBundle\Crudit\Datasource\Filterset\TemplateFilterSet;
 use Lle\HermesBundle\Service\MultiTenantManager;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -35,6 +36,29 @@ class PersonalizedTemplateDatasource extends AbstractDoctrineDatasource
     public function setFilterset(TemplateFilterSet $filterSet): void
     {
         $this->filterset = $filterSet;
+    }
+
+    /**
+     * show, edit, delete... load the template here, not with buildQueryBuilder(): same restriction as the list.
+     */
+    public function get($id): ?object
+    {
+        $template = parent::get($id);
+        if (!$template instanceof TemplateInterface || $template->getTenantId() === null) {
+            return null;
+        }
+
+        return $this->multiTenantManager->isOwner($template) ? $template : null;
+    }
+
+    public function newInstance(): object
+    {
+        $template = parent::newInstance();
+        if ($template instanceof TemplateInterface && $this->multiTenantManager->isMultiTenantEnabled()) {
+            $template->setTenantId($this->multiTenantManager->getTenantId());
+        }
+
+        return $template;
     }
 
     public function buildQueryBuilder(?DatasourceParams $requestParams): QueryBuilder

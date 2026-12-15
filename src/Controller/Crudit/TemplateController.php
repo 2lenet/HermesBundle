@@ -39,6 +39,9 @@ class TemplateController extends AbstractCrudController
     public function duplicate(TemplateInterface $template): Response
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_TEMPLATE_DUPLICATE');
+        if ($template->getTenantId() !== null) {
+            throw $this->createNotFoundException();
+        }
 
         $code = $template->getCode() . '_COPY';
 
@@ -60,6 +63,9 @@ class TemplateController extends AbstractCrudController
     public function copyForTenant(TemplateInterface $template, Request $request): Response
     {
         $this->denyAccessUnlessGranted('ROLE_HERMES_TEMPLATE_COPYFORTENANT');
+        if ($template->getTenantId() !== null) {
+            throw $this->createNotFoundException();
+        }
 
         /** @var class-string $tenantClass */
         $tenantClass = $this->multiTenantManager->getTenantClass();

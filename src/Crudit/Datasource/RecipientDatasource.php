@@ -35,6 +35,16 @@ class RecipientDatasource extends AbstractDoctrineDatasource
         $this->filterset = $filterSet;
     }
 
+    /**
+     * show, edit, delete... load the recipient here, not with buildQueryBuilder(): nothing of another tenant.
+     */
+    public function get($id): ?object
+    {
+        $recipient = parent::get($id);
+
+        return $recipient instanceof Recipient && $this->multiTenantManager->isOwner($recipient) ? $recipient : null;
+    }
+
     public function buildQueryBuilder(?DatasourceParams $requestParams): QueryBuilder
     {
         $qb = parent::buildQueryBuilder($requestParams);
