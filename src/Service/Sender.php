@@ -64,51 +64,74 @@ class Sender
         $unsubscribedEmails = $this->getUnsubscribedEmails();
         /** @var int $maxNbRetry */
         $maxNbRetry = $this->parameters->get('lle_hermes.recipient_error_retry');
-        $errorArray = $this->emailErrorRepository->findEmailsInError($maxNbRetry);
+        $errorEmails = array_flip(array_column($this->emailErrorRepository->findEmailsInError($maxNbRetry), 'email'));
         $nb = 0;
+        /** @var array<int, Mail> $mails the mails of the recipients, whose totals are updated when the loop ends */
+        $mails = [];
 
-        foreach ($recipients as $recipient) {
-            $mail = $recipient->getMail() ?? $recipient->getCcMail();
-            if (!$mail) {
-                throw new NoMailFoundException($recipient->getId() ?? 0);
-            }
+        try {
+            foreach ($recipients as $recipient) {
+                $mail = $recipient->getMail() ?? $recipient->getCcMail();
+                if (!$mail) {
+                    throw new NoMailFoundException($recipient->getId() ?? 0);
+                }
+                $mails[spl_object_id($mail)] = $mail;
 
-            $template = $mail->getTemplate();
-
-            // Unsubscriptions are disabled depending on whether the email template takes them into account or not.
-            if ($template && $template->isUnsubscriptions()) {
-                if (
-                    $this->isUnsubscribed(
-                        $unsubscribedEmails,
-                        (string)$recipient->getToEmail(),
-                        $template->getTypeTemplate()?->getId()
-                    )
-                ) {
-                    $recipient->setStatus(Recipient::STATUS_UNSUBSCRIBED);
-                    $this->updateMail($mail);
-
-                    continue;
+                if ($this->processRecipient($mail, $recipient, $unsubscribedEmails, $errorEmails)) {
+                    $nb++;
                 }
             }
-
-            if ($template && !$template->hasSendToErrors()) {
-                if (in_array($recipient->getToEmail(), array_column($errorArray, 'email'))) {
-                    $recipient->setStatus(Recipient::STATUS_ERROR);
-                    $this->errorLogger->logError('Email was not sent to recipient in error', $recipient);
-                    $this->updateMail($mail);
-
-                    continue;
-                }
+        } finally {
+            foreach ($mails as $mail) {
+                $this->updateMail($mail);
             }
-
-            if ($this->send($mail, $recipient)) {
-                $nb++;
-            }
-
-            $this->updateMail($mail);
         }
 
         return $nb;
+    }
+
+    /**
+     * The recipient is saved as soon as it is done (one flush): if the process stops, the next run does not send it
+     * again. The totals and the status of the mail are not: they are computed once per mail when the loop ends.
+     *
+     * @param array<string, array{global: bool, types: int[]}> $unsubscribedEmails
+     * @param array<string, int> $errorEmails the emails in error, as keys
+     */
+    private function processRecipient(
+        Mail $mail,
+        Recipient $recipient,
+        array $unsubscribedEmails,
+        array $errorEmails,
+    ): bool {
+        $template = $mail->getTemplate();
+
+        // Unsubscriptions are disabled depending on whether the email template takes them into account or not.
+        if (
+            $template && $template->isUnsubscriptions()
+            && $this->isUnsubscribed(
+                $unsubscribedEmails,
+                (string)$recipient->getToEmail(),
+                $template->getTypeTemplate()?->getId()
+            )
+        ) {
+            $recipient->setStatus(Recipient::STATUS_UNSUBSCRIBED);
+            $this->em->flush();
+
+            return false;
+        }
+
+        if ($template && !$template->hasSendToErrors() && isset($errorEmails[(string)$recipient->getToEmail()])) {
+            $recipient->setStatus(Recipient::STATUS_ERROR);
+            $this->errorLogger->logError('Email was not sent to recipient in error', $recipient);
+            $this->em->flush();
+
+            return false;
+        }
+
+        $sent = $this->send($mail, $recipient);
+        $this->em->flush();
+
+        return $sent;
     }
 
     /**
@@ -199,29 +222,31 @@ class Sender
         }
     }
 
+    /**
+     * The totals and the status of the mail, from its recipients (the ones sent again are not counted): one pass over
+     * them, once per mail when the loop ends, not four passes after each recipient.
+     */
     protected function updateMail(Mail $mail): void
     {
-        $this->em->flush();
+        $counts = [];
+        $total = 0;
+        foreach ($mail->getAllRecipients() as $recipient) {
+            $status = $recipient->getStatus();
+            if ($status === Recipient::STATUS_RESENT) {
+                continue;
+            }
 
-        $allRecipients = $mail->getAllRecipients()->filter(function (Recipient $recipient) {
-            return $recipient->getStatus() !== Recipient::STATUS_RESENT;
-        });
+            $counts[$status] = ($counts[$status] ?? 0) + 1;
+            $total++;
+        }
 
-        $totalRetry = $allRecipients->filter(function (Recipient $recipient) {
-            return $recipient->getStatus() === Recipient::STATUS_RETRY;
-        })->count();
+        $totalRetry = $counts[Recipient::STATUS_RETRY] ?? 0;
 
         $mail
-            ->setTotalSended($allRecipients->filter(function (Recipient $recipient) {
-                return $recipient->getStatus() === Recipient::STATUS_SENT;
-            })->count())
-            ->setTotalUnsubscribed($allRecipients->filter(function (Recipient $recipient) {
-                return $recipient->getStatus() === Recipient::STATUS_UNSUBSCRIBED;
-            })->count())
-            ->setTotalError($allRecipients->filter(function (Recipient $recipient) {
-                return $recipient->getStatus() === Recipient::STATUS_ERROR;
-            })->count())
-            ->setTotalToSend($allRecipients->count());
+            ->setTotalSended($counts[Recipient::STATUS_SENT] ?? 0)
+            ->setTotalUnsubscribed($counts[Recipient::STATUS_UNSUBSCRIBED] ?? 0)
+            ->setTotalError($counts[Recipient::STATUS_ERROR] ?? 0)
+            ->setTotalToSend($total);
 
         $totalRecipientsToSend = $mail->getTotalToSend() - $mail->getTotalUnsubscribed();
         $totalRecipientsSent = $mail->getTotalSended() + $mail->getTotalError();

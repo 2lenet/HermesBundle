@@ -6,6 +6,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Entity\Recipient;
 use Lle\HermesBundle\Entity\Template;
+use Lle\HermesBundle\Exception\NoMailFoundException;
 use Lle\HermesBundle\Repository\EmailErrorRepository;
 use Lle\HermesBundle\Repository\RecipientRepository;
 use Lle\HermesBundle\Repository\UnsubscribeEmailRepository;
@@ -358,6 +359,87 @@ class SenderTest extends TestCase
 
         self::assertTrue($sent);
         self::assertSame(Recipient::STATUS_SENT, $recipient->getStatus());
+    }
+
+    /**
+     * Audit Q2: a recipient is saved as soon as it is done (one flush, so that it is not sent again if the process
+     * stops); the totals and the status of the mail are computed once when the loop ends.
+     */
+    public function testOneFlushPerRecipientAndOneUpdateOfTheMailPerRun(): void
+    {
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects(self::exactly(5 + 1))->method('flush');
+        $mailBuilder = $this->createMock(MailBuilder::class);
+        $mailBuilder->method('buildMail')->willReturn(new Email());
+        $sender = new Sender(
+            $em,
+            $this->getMockEmailErrorRepository(),
+            $this->getMockMailer(),
+            $mailBuilder,
+            $this->getMockParameterBag(),
+            $this->createMock(RecipientRepository::class),
+            $this->createMock(UnsubscribeEmailRepository::class),
+            new ErrorLogger($this->getMockEntityManager()),
+        );
+        $mail = (new Mail())->setStatus(Mail::STATUS_SENDING);
+        for ($i = 0; $i < 5; $i++) {
+            $mail->addRecipient(
+                (new Recipient())->setToEmail("r$i@example.com")->setStatus(Recipient::STATUS_SENDING),
+            );
+        }
+
+        $sent = $sender->sendAllRecipients($mail->getAllRecipients()->toArray());
+
+        self::assertSame(5, $sent);
+        self::assertSame(5, $mail->getTotalSended());
+        self::assertSame(5, $mail->getTotalToSend());
+        self::assertSame(Mail::STATUS_SENT, $mail->getStatus());
+    }
+
+    public function testTheMailsAreUpdatedEvenWhenTheLoopStopsOnARecipientWithoutMail(): void
+    {
+        $mailBuilder = $this->createMock(MailBuilder::class);
+        $mailBuilder->method('buildMail')->willReturn(new Email());
+        $sender = $this->newSender($mailBuilder);
+        $mail = (new Mail())->setStatus(Mail::STATUS_SENDING);
+        $first = (new Recipient())->setToEmail('first@example.com')->setStatus(Recipient::STATUS_SENDING);
+        $mail->addRecipient($first);
+        $orphan = (new Recipient())->setToEmail('orphan@example.com')->setStatus(Recipient::STATUS_SENDING);
+
+        try {
+            $sender->sendAllRecipients([$first, $orphan]);
+            self::fail('A recipient without mail is refused.');
+        } catch (NoMailFoundException) {
+            self::assertSame(Recipient::STATUS_SENT, $first->getStatus());
+            self::assertSame(1, $mail->getTotalSended());
+            self::assertSame(Mail::STATUS_SENT, $mail->getStatus());
+        }
+    }
+
+    public function testTheRecipientsOfSeveralMailsAreCountedPerMail(): void
+    {
+        $mailBuilder = $this->createMock(MailBuilder::class);
+        $mailBuilder->method('buildMail')->willReturnCallback(
+            static fn (Mail $mail, Recipient $recipient): Email => $recipient->getToEmail() === 'bad@example.com'
+                ? throw new RfcComplianceException('Invalid address')
+                : new Email(),
+        );
+        $sender = $this->newSender($mailBuilder);
+        $one = (new Mail())->setStatus(Mail::STATUS_SENDING);
+        $two = (new Mail())->setStatus(Mail::STATUS_SENDING);
+        $one->addRecipient((new Recipient())->setToEmail('a@example.com')->setStatus(Recipient::STATUS_SENDING));
+        $one->addRecipient((new Recipient())->setToEmail('b@example.com')->setStatus(Recipient::STATUS_SENDING));
+        $two->addRecipient((new Recipient())->setToEmail('bad@example.com')->setStatus(Recipient::STATUS_SENDING));
+
+        $sender->sendAllRecipients(
+            array_merge($one->getAllRecipients()->toArray(), $two->getAllRecipients()->toArray()),
+        );
+
+        self::assertSame(2, $one->getTotalSended());
+        self::assertSame(Mail::STATUS_SENT, $one->getStatus());
+        self::assertSame(0, $two->getTotalSended());
+        self::assertSame(1, $two->getTotalError());
+        self::assertSame(Mail::STATUS_ERROR, $two->getStatus());
     }
 
     private function newSender(MailBuilder $mailBuilder): Sender

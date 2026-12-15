@@ -23,11 +23,22 @@ use Twig\Environment;
 class MailBuilder
 {
     public const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+    /** Length of Link::$url */
+    public const MAX_LINK_LENGTH = 255;
+
+    /** An opening `<a>` tag, whose attribute values may hold a `>`. */
+    private const ANCHOR_PATTERN = '/<a\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i';
+
     public const DEFAULT_MAX_IMAGES = 20;
 
     protected readonly HtmlToTextConverterInterface $htmlToTextConverter;
     protected readonly TrackingUrlSigner $trackingUrlSigner;
     protected readonly BounceReturnPath $bounceReturnPath;
+
+    /** The Link ids of the mail being built, by url: the links of a mail are looked for once. */
+    private ?int $linkIdsKey = null;
+    /** @var array<string, int> */
+    private array $linkIds = [];
 
     public function __construct(
         protected readonly EntityManagerInterface $em,
@@ -193,49 +204,146 @@ class MailBuilder
         );
     }
 
-    private function generateStatsLinks(string $html, Mail $mail, Recipient $recipient): ?string
+    /**
+     * Replaces the target of the web links by the URL that counts the click.
+     *
+     * The HTML is not parsed as a whole (what is not an `href` is left as it is, byte for byte): each `<a ...>` tag is
+     * read attribute by attribute, so that quotes of both kinds, no quotes, line breaks and a `>` in a value are
+     * understood. The links of one mail are looked for in the database once, and the new ones are saved with one
+     * flush (not one query and one flush per link and per recipient).
+     */
+    private function generateStatsLinks(string $html, Mail $mail, Recipient $recipient): string
     {
-        return preg_replace_callback(
-            '/<a(.*?)href="(.*?)"(.*?)>(.*?)<\/a>/s',
-            function ($matches) use ($mail, $recipient) {
-                // Only the web links are counted: not mailto:, tel:, #anchors...
-                if (
-                    preg_match('#^https?://#i', $matches[2])
-                    && !str_contains($matches[2], '/hermes/unsubscribe')
-                    && !str_contains($matches[2], '/hermes/consent')
-                ) {
-                    $link = $this->em->getRepository(Link::class)->findOneBy(['mail' => $mail, 'url' => $matches[2]]);
-                    if (!$link) {
-                        $link = new Link();
-                        $link->setMail($mail);
-                        $link->setUrl(htmlspecialchars_decode($matches[2]));
-                        $this->em->persist($link);
-                        $this->em->flush();
-                    }
+        $tags = [];
+        preg_match_all(self::ANCHOR_PATTERN, $html, $found);
+        foreach ($found[0] as $tag) {
+            $href = $this->findHref($tag);
+            if ($href !== null && $this->isTrackable($href['target'])) {
+                $tags[$href['target']] = true;
+            }
+        }
+        if ($tags === []) {
+            return $html;
+        }
 
-                    $target = htmlspecialchars_decode($matches[2]);
-                    $route = $this->router->generate(
-                        'statistics',
-                        [
-                            'recipient' => $recipient->getId(),
-                            'link' => $link->getId(),
-                            'fallback' => $target,
-                            TrackingUrlSigner::PARAMETER => $this->trackingUrlSigner->signLink(
-                                (int)$recipient->getId(),
-                                (int)$link->getId(),
-                                $target,
-                            ),
-                        ],
-                        UrlGeneratorInterface::ABSOLUTE_URL
-                    );
+        $ids = $this->getLinkIds($mail, array_keys($tags));
 
-                    return '<a' . $matches[1] . 'href="' . $route . '"' . $matches[3] . '>' . $matches[4] . '</a>';
-                } else {
+        $result = preg_replace_callback(
+            self::ANCHOR_PATTERN,
+            function (array $matches) use ($recipient, $ids): string {
+                $href = $this->findHref($matches[0]);
+                if ($href === null || !isset($ids[$href['target']])) {
                     return $matches[0];
                 }
+
+                $route = $this->router->generate(
+                    'statistics',
+                    [
+                        'recipient' => $recipient->getId(),
+                        'link' => $ids[$href['target']],
+                        'fallback' => $href['target'],
+                        TrackingUrlSigner::PARAMETER => $this->trackingUrlSigner->signLink(
+                            (int)$recipient->getId(),
+                            $ids[$href['target']],
+                            $href['target'],
+                        ),
+                    ],
+                    UrlGeneratorInterface::ABSOLUTE_URL
+                );
+
+                return substr($matches[0], 0, $href['offset'])
+                    . '"' . htmlspecialchars($route, ENT_QUOTES | ENT_SUBSTITUTE) . '"'
+                    . substr($matches[0], $href['offset'] + $href['length']);
             },
             $html
         );
+
+        // preg gives null when PCRE gives up: the mail is sent without the counting rather than without its HTML.
+        return $result ?? $html;
+    }
+
+    /**
+     * The `href` of an `<a>` tag: its decoded value, and where its value (with its quotes) is in the tag.
+     *
+     * @return array{target: string, offset: int, length: int}|null
+     */
+    private function findHref(string $tag): ?array
+    {
+        $attributes = substr($tag, 2);
+        preg_match_all(
+            '/[\s\/]([^\s=\/>"\']+)(?:\s*=\s*("([^"]*)"|\'([^\']*)\'|([^\s>"\']+)))?/',
+            $attributes,
+            $matches,
+            PREG_SET_ORDER | PREG_OFFSET_CAPTURE
+        );
+
+        foreach ($matches as $match) {
+            if (strtolower($match[1][0]) !== 'href' || !isset($match[2])) {
+                continue;
+            }
+
+            $value = match (true) {
+                ($match[3][1] ?? -1) >= 0 => $match[3][0],
+                ($match[4][1] ?? -1) >= 0 => $match[4][0],
+                default => $match[5][0],
+            };
+
+            return [
+                'target' => htmlspecialchars_decode(trim($value)),
+                'offset' => $match[2][1] + 2,
+                'length' => strlen($match[2][0]),
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Only the web links are counted (not mailto:, tel:, #anchors...), not the unsubscription and consent ones, and
+     * not a URL that does not fit in `Link::$url` (it would make the whole sending fail): it works, uncounted.
+     */
+    private function isTrackable(string $target): bool
+    {
+        return preg_match('#^https?://#i', $target) === 1
+            && !str_contains($target, '/hermes/unsubscribe')
+            && !str_contains($target, '/hermes/consent')
+            && strlen($target) <= self::MAX_LINK_LENGTH;
+    }
+
+    /**
+     * @param string[] $targets
+     *
+     * @return array<string, int> the id of the Link of each target, which are created when they are new
+     */
+    private function getLinkIds(Mail $mail, array $targets): array
+    {
+        $key = $mail->getId() ?? -spl_object_id($mail);
+        if ($this->linkIdsKey !== $key) {
+            $this->linkIdsKey = $key;
+            $this->linkIds = [];
+            foreach ($this->em->getRepository(Link::class)->findBy(['mail' => $mail]) as $link) {
+                $this->linkIds[(string)$link->getUrl()] ??= (int)$link->getId();
+            }
+        }
+
+        $created = [];
+        foreach ($targets as $target) {
+            if (isset($this->linkIds[$target])) {
+                continue;
+            }
+
+            $link = (new Link())->setMail($mail)->setUrl($target);
+            $this->em->persist($link);
+            $created[$target] = $link;
+        }
+        if ($created !== []) {
+            $this->em->flush();
+            foreach ($created as $target => $link) {
+                $this->linkIds[$target] = (int)$link->getId();
+            }
+        }
+
+        return array_intersect_key($this->linkIds, array_flip($targets));
     }
 
     /**

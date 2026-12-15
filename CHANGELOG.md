@@ -115,3 +115,13 @@ Security release: mail templates can no longer reach the application through Twi
   `doctrine/doctrine-bundle`... and `ext-ctype`, `ext-json`, `ext-mbstring`) and the `symfony/orm-pack` meta-package is
   gone. CI: workflows with read-only permissions and pinned actions, a PHPUnit matrix (Symfony 7 and 8, newest and
   oldest dependencies), `composer audit`, Dependabot.
+- Statistics links (`MailBuilder`): each `<a>` tag is read attribute by attribute instead of one regular expression
+  over the whole HTML (single quotes, no quotes, line breaks, a `>` in a value, upper case are understood; the rest of
+  the HTML is left as it is). The `Link` of an address with an entity (`&amp;`) is found again instead of being created
+  for each recipient, the links of a mail are looked for once and the new ones saved with one flush (it was one query
+  and one flush per link and per recipient), the URL in the attribute is escaped, and a URL of more than 255
+  characters (the size of `Link::$url`, which made the whole sending fail) is left uncounted.
+- Sending loop (`Sender::sendAllRecipients()`): one flush per recipient (it is saved as soon as it is done, so that it
+  is not sent again if the process stops) instead of two, and the totals and the status of the mail are computed once
+  per mail when the loop ends, in one pass over its recipients, instead of four passes after each recipient (and
+  also when the loop stops on an exception). The emails in error are looked up in a set.
