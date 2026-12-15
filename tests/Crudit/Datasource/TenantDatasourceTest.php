@@ -79,6 +79,47 @@ class TenantDatasourceTest extends TestCase
         $this->assertSame($template, $this->newTemplateDatasource($template)->get(1));
     }
 
+    public function testANewPersonalizedTemplateHasTheTenantOfTheUser(): void
+    {
+        $datasource = $this->newDatasource(PersonalizedTemplateDatasource::class, null);
+
+        $this->assertSame(self::CURRENT_TENANT, $datasource->newInstance()->getTenantId());
+    }
+
+    /**
+     * A user without tenant is an administrator of the whole application: it reaches the resources of every tenant.
+     */
+    #[DataProvider('datasources')]
+    public function testAUserWithoutTenantFindsTheResourceOfAnyTenant(string $datasource, string $entity): void
+    {
+        $resource = $this->newResource($entity, self::OTHER_TENANT);
+
+        $this->assertSame($resource, $this->newDatasource($datasource, $resource, \stdClass::class, null)->get(1));
+    }
+
+    public function testAUserWithoutTenantStillDoesNotTakeAGlobalTemplateForAPersonalizedOne(): void
+    {
+        $template = $this->newResource(Template::class, null);
+
+        $this->assertNull(
+            $this->newDatasource(PersonalizedTemplateDatasource::class, $template, \stdClass::class, null)->get(1),
+        );
+    }
+
+    public function testANewPersonalizedTemplateOfAUserWithoutTenantHasNoneYet(): void
+    {
+        $datasource = $this->newDatasource(PersonalizedTemplateDatasource::class, null, \stdClass::class, null);
+
+        $this->assertNull($datasource->newInstance()->getTenantId());
+    }
+
+    public function testANewPersonalizedTemplateHasNoTenantWithoutTenantClass(): void
+    {
+        $datasource = $this->newDatasource(PersonalizedTemplateDatasource::class, null, null);
+
+        $this->assertNull($datasource->newInstance()->getTenantId());
+    }
+
     private function newTemplateDatasource(?object $resource): TemplateDatasource
     {
         $repository = $this->createStub(EntityRepository::class);
@@ -112,14 +153,15 @@ class TenantDatasourceTest extends TestCase
         string $datasource,
         ?object $resource,
         ?string $tenantClass = \stdClass::class,
+        ?int $userTenant = self::CURRENT_TENANT,
     ): MailDatasource|RecipientDatasource|PersonalizedTemplateDatasource {
         $repository = $this->createStub(EntityRepository::class);
         $repository->method('find')->willReturn($resource);
         $em = $this->createStub(EntityManagerInterface::class);
         $em->method('getRepository')->willReturn($repository);
 
-        $user = new class (self::CURRENT_TENANT) implements UserInterface, MultiTenantInterface {
-            public function __construct(private readonly int $tenantId)
+        $user = new class ($userTenant) implements UserInterface, MultiTenantInterface {
+            public function __construct(private readonly ?int $tenantId)
             {
             }
 

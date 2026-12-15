@@ -135,6 +135,7 @@ field:
     date: Datum
     content: Inhalt
     custombounceemail: Benutzerdefinierte Bounce-E-Mail
+    tenant: Mandant
     type: Typ
     value: Wert
     datetime: Datum

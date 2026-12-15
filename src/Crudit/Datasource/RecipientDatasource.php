@@ -55,7 +55,7 @@ class RecipientDatasource extends AbstractDoctrineDatasource
         $qb = parent::buildQueryBuilder($requestParams);
         $qb->andWhere('root.test = false');
 
-        if ($this->multiTenantManager->isMultiTenantEnabled()) {
+        if ($this->multiTenantManager->mustFilterByTenant()) {
             $qb->andWhere('root.tenantId = :id')
                 ->setParameter('id', $this->multiTenantManager->getTenantId());
         }

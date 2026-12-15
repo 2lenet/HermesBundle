@@ -54,7 +54,7 @@ class MailDatasource extends AbstractDoctrineDatasource
     {
         $qb = parent::buildQueryBuilder($requestParams);
 
-        if ($this->multiTenantManager->isMultiTenantEnabled()) {
+        if ($this->multiTenantManager->mustFilterByTenant()) {
             $qb->andWhere('root.tenantId = :id')
                 ->setParameter('id', $this->multiTenantManager->getTenantId());
         }

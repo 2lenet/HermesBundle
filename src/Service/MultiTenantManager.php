@@ -41,14 +41,27 @@ class MultiTenantManager
         return $class;
     }
 
+    /**
+     * A user without tenant (an administrator of the whole application) reaches everything; a user that has one only
+     * reaches what belongs to its tenant.
+     */
     public function isOwner(MultiTenantInterface $object): bool
     {
         if ($this->isMultiTenantEnabled()) {
-            if ($object->getTenantId() !== $this->getTenantId()) {
+            $tenantId = $this->getTenantId();
+            if ($tenantId !== null && $object->getTenantId() !== $tenantId) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * Whether the lists have to be restricted to a tenant: multi-tenant, and a user that belongs to one.
+     */
+    public function mustFilterByTenant(): bool
+    {
+        return $this->isMultiTenantEnabled() && $this->getTenantId() !== null;
     }
 }

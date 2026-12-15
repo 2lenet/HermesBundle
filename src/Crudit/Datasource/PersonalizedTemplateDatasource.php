@@ -11,6 +11,7 @@ use Lle\CruditBundle\Datasource\DatasourceParams;
 use Lle\CruditBundle\Filter\FilterState;
 use Lle\HermesBundle\Crudit\Datasource\Filterset\TemplateFilterSet;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
+use Lle\HermesBundle\Contracts\TemplateInterface;
 use Lle\HermesBundle\Service\MultiTenantManager;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Service\Attribute\Required;
@@ -56,12 +57,27 @@ class PersonalizedTemplateDatasource extends AbstractDoctrineDatasource
         return $resource;
     }
 
+    /**
+     * The tenant of a new personalized template is the one of the user, never a value sent by the form (a hidden
+     * field could be changed to create a template for another tenant). A user without tenant has none to give: the
+     * form (PersonalizedTemplateType) makes it choose one. It is not touched when a template is edited.
+     */
+    public function newInstance(): object
+    {
+        $template = parent::newInstance();
+        if ($template instanceof TemplateInterface && $this->multiTenantManager->mustFilterByTenant()) {
+            $template->setTenantId($this->multiTenantManager->getTenantId());
+        }
+
+        return $template;
+    }
+
     public function buildQueryBuilder(?DatasourceParams $requestParams): QueryBuilder
     {
         $qb = parent::buildQueryBuilder($requestParams);
 
         $qb->andWhere('root.tenantId IS NOT NULL');
-        if ($this->multiTenantManager->isMultiTenantEnabled()) {
+        if ($this->multiTenantManager->mustFilterByTenant()) {
             $qb->andWhere('root.tenantId = :id')
                 ->setParameter('id', $this->multiTenantManager->getTenantId());
         }

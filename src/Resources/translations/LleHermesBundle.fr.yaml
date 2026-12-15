@@ -136,6 +136,7 @@ field:
     date: Date
     content: Contenu
     custombounceemail: E-mail bounce personnalisé
+    tenant: Tenant
     type: Type
     value: Valeur
     datetime: Date

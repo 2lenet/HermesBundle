@@ -152,3 +152,14 @@ Security release: mail templates can no longer reach the application through Twi
   can no longer hide the real ones. `TrackingUrlSigner` uses a key derived for tracking only,
   `TemplateAttachmentVoter` checks the configuration of the file like `MailAttachmentVoter`, and `Sender` does not run
   `updateMail()` when the entity manager is closed (it would hide the first error).
+- Personalized templates: the tenant of a new template is set by `PersonalizedTemplateDatasource::newInstance()`, no
+  longer by a hidden `tenantId` field of the form, which could be changed to create a template for another tenant.
+  The constructor of `PersonalizedTemplateType` loses its `MultiTenantManager` argument (and a template edited keeps
+  its tenant).
+- Multi-tenant: a user without tenant (an administrator of the whole application) sees and reaches everything, a user
+  that has a tenant only what belongs to it, in the lists and on the routes alike. `MultiTenantManager::isOwner()` accepts
+  everything for the former (it used to refuse what has a tenant), the datasources of mails, recipients and personalized
+  templates only filter on the tenant of a user that has one (`MultiTenantManager::mustFilterByTenant()`). A new
+  personalized template needs a tenant: the form asks an administrator without tenant to choose it (field `tenant`, new
+  templates only). A mail created by an administrator without tenant has none either. "Copy for a tenant" still needs
+  a user that has a tenant.
