@@ -39,6 +39,7 @@ jobs:
                 with:
                     php_version: ${{ matrix.php_version }}
                     version: 2
+                    php_extensions: intl
                     command: update
                     args: --prefer-${{ matrix.dependencies }} --profile --ignore-platform-req=ext-imap
 
@@ -46,7 +47,7 @@ jobs:
                 uses: php-actions/phpunit@1789d1964b1bfda259b1cb42a72b65299c2cae35 # v4
                 with:
                     php_version: ${{ matrix.php_version }}
-                    php_extensions: xdebug
+                    php_extensions: intl xdebug
                     version: 10.3
                     configuration: tests/phpunit.xml
                     bootstrap: vendor/autoload.php

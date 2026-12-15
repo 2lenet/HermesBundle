@@ -28,6 +28,7 @@ jobs:
                 with:
                     php_version: ${{ matrix.php_version }}
                     version: 2
+                    php_extensions: intl
                     args: --profile --ignore-platform-req=ext-imap
 
             -   name: 'PHPStan Static Analysis'
@@ -35,4 +36,5 @@ jobs:
                 with:
                     configuration: tests/phpstan.neon
                     memory_limit: 256M
+                    php_extensions: intl
                     php_version: ${{ matrix.php_version }}
