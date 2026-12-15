@@ -41,12 +41,18 @@ own roles (`ROLE_HERMES_MAIL_ENTITYFILE_READ`, `_WRITE` and `_DELETE`, and the o
 [Files attached to mails and templates: roles](#files-attached-to-mails-and-templates-roles)). Your own tabs, actions and menu links, and the ones you add to the Hermes
 crud configs, need a role too (`generate_default_role` no longer exists).
 
+## Symfony ^7.2 required
+
+Symfony 7.0 and 7.1 (end of life) are no longer supported: the bundle requires `symfony/*` `^7.2 || ^8.0` (the first
+versions that run without deprecation on PHP 8.4), the Symfony contracts `^3.5`, and `psr/log` `^3.0` (declared, it is
+used to log the unsigned links that are still accepted).
+
 ## Multi-tenant: the role `ROLE_HERMES_ALL_TENANTS` for the administrators of the whole application
 
 With `tenant_class`, a user that has a tenant only reaches what belongs to it (lists, show, edit, delete, attachments of
 mails, recipients and templates). A user reaches **every** tenant only if it has **no tenant** (`getTenantId()` is `null`)
 **and** the role **`ROLE_HERMES_ALL_TENANTS`**: a missing tenant alone (account badly created, tenant not attached yet)
-opens nothing, such a user only reaches what has no tenant, and the role does nothing for a user that has a tenant.
+opens nothing: such a user only reaches what has no tenant (its lists show those only, not the tenants), and the role does nothing for a user that has a tenant.
 **Give `ROLE_HERMES_ALL_TENANTS` to the administrators that used to see everything.**
 
 A new personalized template needs a tenant: such an administrator chooses it in the form
@@ -158,12 +164,12 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
   with `CKEditorType` must use `MailHtmlType` (or `'sanitize' => false`), or Crudit will strip the template.
 - **The mail delete only accepts POST with the `crudit` CSRF token**, as the other Crudit deletes. A link written by
   hand to `/mail/delete/{id}` must use `data-crudit-post`.
-- **`PersonalizedTemplateType`**: `MultiTenantManager` stays its first constructor argument, and the new last one is
+- **`PersonalizedTemplateType`**: `MultiTenantManager` stays its first constructor argument (and a `protected` property), and the new last one is
   the route of the autocomplete of the tenants. The hidden `tenantId` field is gone (the tenant is set from the user).
 - **An unsigned `fallback` of a link whose mail was purged** gives a 404 (it used to redirect): an URL that is not
   signed is never followed, which closes the open redirect.
-- **Warnings in the logs**: while `tracking.legacy_links_until` or `tokens.legacy_md5_until` is not set (or not
-  reached), each URL without signature and each md5 token that is accepted is logged as a warning: use them to see
+- **Logs**: while `tracking.legacy_links_until` or `tokens.legacy_md5_until` is not set (or not reached), each
+  URL without signature and each md5 token that is accepted is logged at `info` level: use them to see
   when the old links are no longer used, and set the day.
 - **The attachment directory of a mail is deleted with the mail** (`MailAttachmentListener`, once the flush is
   committed), for any `EntityManager::remove()` of a mail. A project which deleted it itself after removing a mail can

@@ -28,7 +28,7 @@ class PersonalizedTemplateType extends AbstractType
     use TranslatableFieldsTrait;
 
     public function __construct(
-        private readonly MultiTenantManager $multiTenantManager,
+        protected readonly MultiTenantManager $multiTenantManager,
         #[Autowire(param: 'lle_hermes.translatable_mail')]
         bool $translatableMail = true,
         #[Autowire(param: 'lle_hermes.template_class')]

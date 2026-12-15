@@ -70,10 +70,11 @@ class TrackingUrlSignerTest extends TestCase
         $this->assertFalse($this->newSigner('secret', '2027-01-31', '2027-02-01 00:00:01')->acceptsUnsignedUrls());
     }
 
-    public function testAnUnsignedUrlThatIsAcceptedIsLogged(): void
+    public function testReportingAnUnsignedUrlIsLoggedAtInfoLevel(): void
     {
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('warning');
+        $logger->expects($this->once())->method('info');
+        $logger->expects($this->never())->method('warning');
         $signer = new TrackingUrlSigner(
             new ParameterBag(['lle_hermes.app_secret' => 'secret']),
             new MockClock('2027-01-01 12:00:00', date_default_timezone_get()),
@@ -81,22 +82,20 @@ class TrackingUrlSignerTest extends TestCase
         );
 
         $this->assertTrue($signer->acceptsUnsignedUrls());
+        $signer->reportUnsignedUrl();
     }
 
-    public function testAnUnsignedUrlThatIsRefusedIsNotLogged(): void
+    public function testAskingWhetherUnsignedUrlsAreAcceptedDoesNotLog(): void
     {
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->never())->method('warning');
+        $logger->expects($this->never())->method($this->anything());
         $signer = new TrackingUrlSigner(
-            new ParameterBag([
-                'lle_hermes.app_secret' => 'secret',
-                'lle_hermes.tracking_legacy_links_until' => '2026-12-31',
-            ]),
+            new ParameterBag(['lle_hermes.app_secret' => 'secret']),
             new MockClock('2027-01-01 12:00:00', date_default_timezone_get()),
             $logger,
         );
 
-        $this->assertFalse($signer->acceptsUnsignedUrls());
+        $signer->acceptsUnsignedUrls();
     }
 
     private function newSigner(

@@ -27,6 +27,9 @@ class MailTrackerController extends AbstractController
         $signature = $request->query->get(TrackingUrlSigner::PARAMETER);
         if ($signature === null) {
             $isAllowed = $this->trackingUrlSigner->acceptsUnsignedUrls();
+            if ($isAllowed) {
+                $this->trackingUrlSigner->reportUnsignedUrl();
+            }
         } else {
             $isAllowed = $this->trackingUrlSigner->isOpeningSignatureValid((int)$recipient->getId(), $signature);
         }

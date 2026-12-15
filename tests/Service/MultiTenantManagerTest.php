@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lle\HermesBundle\Tests\Service;
 
+use Doctrine\ORM\QueryBuilder;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Service\MultiTenantManager;
@@ -62,6 +63,32 @@ class MultiTenantManagerTest extends TestCase
 
         $this->assertTrue($manager->isOwner($this->newMail(2)));
         $this->assertFalse($manager->mustFilterByTenant());
+    }
+
+    public function testTheListOfAUserWithATenantIsFilteredOnIt(): void
+    {
+        $qb = $this->createMock(QueryBuilder::class);
+        $qb->expects($this->once())->method('andWhere')->with('root.tenantId = :tenantId')->willReturnSelf();
+        $qb->expects($this->once())->method('setParameter')->with('tenantId', 1);
+
+        $this->newManager(1)->filterByTenant($qb);
+    }
+
+    public function testTheListOfAUserWithoutTenantNorRoleOnlyHasWhatHasNoTenant(): void
+    {
+        $qb = $this->createMock(QueryBuilder::class);
+        $qb->expects($this->once())->method('andWhere')->with('root.tenantId IS NULL');
+        $qb->expects($this->never())->method('setParameter');
+
+        $this->newManager(null)->filterByTenant($qb);
+    }
+
+    public function testTheListOfAnAdministratorOfAllTenantsIsNotFiltered(): void
+    {
+        $qb = $this->createMock(QueryBuilder::class);
+        $qb->expects($this->never())->method('andWhere');
+
+        $this->newManager(null, \stdClass::class, true)->filterByTenant($qb);
     }
 
     private function newMail(?int $tenantId): Mail

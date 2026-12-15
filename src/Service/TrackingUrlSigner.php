@@ -82,18 +82,24 @@ class TrackingUrlSigner
      */
     public function acceptsUnsignedUrls(): bool
     {
-        $now = $this->clock?->now() ?? new \DateTimeImmutable();
-        $accepted = $this->legacyLinksEnd === null || $now <= $this->legacyLinksEnd;
-
-        if ($accepted) {
-            // so that a project sees how many of these URLs are still used, and can set the day
-            // (lle_hermes.tracking.legacy_links_until) from which they are refused
-            $this->logger?->warning(
-                'Hermes: a tracking URL without signature is accepted (lle_hermes.tracking.legacy_links_until).',
-            );
+        if ($this->legacyLinksEnd === null) {
+            return true;
         }
 
-        return $accepted;
+        $now = $this->clock?->now() ?? new \DateTimeImmutable();
+
+        return $now <= $this->legacyLinksEnd;
+    }
+
+    /**
+     * To be called when a URL without signature has been accepted: so that a project sees how many of these URLs are
+     * still used, and can set the day (lle_hermes.tracking.legacy_links_until) from which they are refused.
+     */
+    public function reportUnsignedUrl(): void
+    {
+        $this->logger?->info(
+            'Hermes: a tracking URL without signature was accepted (lle_hermes.tracking.legacy_links_until).',
+        );
     }
 
     /**

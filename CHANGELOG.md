@@ -147,6 +147,8 @@ Security release: mail templates can no longer reach the application through Twi
   `MultiTenantInterface` is treated as a user without tenant instead of raising an `Error`, and the file of a mail must
   be of the `mail_attached_file` configuration (a file of a template with the same id is not read as the file of the
   mail). The administrators of the whole application (no tenant and `ROLE_HERMES_ALL_TENANTS`) still reach every mail and template.
+- Require Symfony `^7.2 || ^8.0` (7.0 and 7.1 are no longer supported: first versions without deprecation on PHP 8.4),
+  the Symfony contracts `^3.5` and `psr/log` `^3.0`.
 - Require `2lenet/crudit-bundle` ^1.24.2 (the `get()` of the datasources goes through the query builder, which the
   isolation of the tenants relies on). Crudit gives the bricks of the tabs a role of their own, and a tab is displayed
   when one of its bricks is granted: the tabs of the mail, template, link, type and email error pages need new roles

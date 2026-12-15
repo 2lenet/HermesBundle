@@ -62,8 +62,8 @@ class TokenSigner
         $legacy = $this->acceptsLegacy() && hash_equals(md5($legacyData . $this->secret), $token);
         if ($legacy) {
             // so that a project sees when these links are no longer used (lle_hermes.tokens.legacy_md5_until)
-            $this->logger?->warning(
-                'Hermes: a link with an md5 token is accepted (lle_hermes.tokens.legacy_md5_until).',
+            $this->logger?->info(
+                'Hermes: a link with an md5 token was accepted (lle_hermes.tokens.legacy_md5_until).',
             );
         }
 

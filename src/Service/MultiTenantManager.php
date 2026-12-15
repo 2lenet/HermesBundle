@@ -2,6 +2,7 @@
 
 namespace Lle\HermesBundle\Service;
 
+use Doctrine\ORM\QueryBuilder;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Entity\Mail;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -68,6 +69,26 @@ class MultiTenantManager
         }
 
         return $object->getTenantId() === $this->getTenantId();
+    }
+
+    /**
+     * Restricts a list to what the user reaches: its tenant, or what has none for a user without tenant (nor the role).
+     * Nothing is added for an administrator of the whole application.
+     */
+    public function filterByTenant(QueryBuilder $qb, string $alias = 'root'): void
+    {
+        if (!$this->mustFilterByTenant()) {
+            return;
+        }
+
+        $tenantId = $this->getTenantId();
+        if ($tenantId === null) {
+            $qb->andWhere($alias . '.tenantId IS NULL');
+
+            return;
+        }
+
+        $qb->andWhere($alias . '.tenantId = :tenantId')->setParameter('tenantId', $tenantId);
     }
 
     /**

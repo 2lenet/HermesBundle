@@ -61,6 +61,9 @@ class StatisticsController extends AbstractController
 
         if ($signature === null) {
             $isAllowed = $this->trackingUrlSigner->acceptsUnsignedUrls();
+            if ($isAllowed) {
+                $this->trackingUrlSigner->reportUnsignedUrl();
+            }
         } else {
             $isAllowed = $this->trackingUrlSigner->isLinkSignatureValid(
                 (int)$recipient->getId(),
