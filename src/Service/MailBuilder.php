@@ -35,10 +35,14 @@ class MailBuilder
     protected readonly TrackingUrlSigner $trackingUrlSigner;
     protected readonly BounceReturnPath $bounceReturnPath;
 
-    /** The Link ids of the mail being built, by url: the links of a mail are looked for once. */
-    private ?int $linkIdsKey = null;
-    /** @var array<string, int> */
-    private array $linkIds = [];
+    /**
+     * The Link ids of each mail built, by url: the links of a mail are looked for once, whatever the order of the
+     * mails (a mail that is not saved yet has no id, and the key is the object itself, which cannot be mistaken for
+     * another one).
+     *
+     * @var \WeakMap<Mail, array<string, int>>|null
+     */
+    private ?\WeakMap $linkIds = null;
 
     public function __construct(
         protected readonly EntityManagerInterface $em,
@@ -317,18 +321,19 @@ class MailBuilder
      */
     private function getLinkIds(Mail $mail, array $targets): array
     {
-        $key = $mail->getId() ?? -spl_object_id($mail);
-        if ($this->linkIdsKey !== $key) {
-            $this->linkIdsKey = $key;
-            $this->linkIds = [];
+        $this->linkIds ??= new \WeakMap();
+        if (!isset($this->linkIds[$mail])) {
+            $ids = [];
             foreach ($this->em->getRepository(Link::class)->findBy(['mail' => $mail]) as $link) {
-                $this->linkIds[(string)$link->getUrl()] ??= (int)$link->getId();
+                $ids[(string)$link->getUrl()] ??= (int)$link->getId();
             }
+            $this->linkIds[$mail] = $ids;
         }
+        $ids = $this->linkIds[$mail];
 
         $created = [];
         foreach ($targets as $target) {
-            if (isset($this->linkIds[$target])) {
+            if (isset($ids[$target])) {
                 continue;
             }
 
@@ -339,11 +344,12 @@ class MailBuilder
         if ($created !== []) {
             $this->em->flush();
             foreach ($created as $target => $link) {
-                $this->linkIds[$target] = (int)$link->getId();
+                $ids[$target] = (int)$link->getId();
             }
+            $this->linkIds[$mail] = $ids;
         }
 
-        return array_intersect_key($this->linkIds, array_flip($targets));
+        return array_intersect_key($ids, array_flip($targets));
     }
 
     /**

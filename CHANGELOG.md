@@ -15,7 +15,12 @@ Security release: mail templates can no longer reach the application through Twi
 - **Breaking: `bounce_encryption` is `ssl` by default** (verified TLS): a POP3 mailbox in clear text on port 110 no
   longer connects (`none` or `tls` with `bounce_validate_cert: false` to keep it, knowing the risk).
 - The bounce mailbox is read in full (not only its first 50 messages), and a message that looks like a bounce but names
-  nobody that Hermes sent to is deleted (`bounce_rejected: keep` to leave it).
+  nobody that Hermes sent to is deleted when `bounce_verp` is on (`bounce_rejected: keep` to leave it); without
+  `bounce_verp` nothing is deleted. A bounce without `Original-Recipient` is read through its `Final-Recipient`.
+- **Multi-tenant: `ROLE_HERMES_ALL_TENANTS`** (`MultiTenantManager::ALL_TENANTS_ROLE`): a user with no tenant and this
+  role reaches every tenant (administrator of the whole application); a user with a tenant only its own, and a user
+  without tenant nor the role only what has none. Give the role to the administrators that need it. See
+  [UPGRADE-1.15.md](UPGRADE-1.15.md#multi-tenant-the-role-role_hermes_all_tenants-for-the-administrators-of-the-whole-application).
 
 - Render mail templates with a dedicated Twig environment (`MailTwigEnvironment`, service `lle_hermes.mail_twig`):
   no globals, no template files, only Twig core, Hermes consent and — when present — routing, translation and Intl
@@ -141,7 +146,7 @@ Security release: mail templates can no longer reach the application through Twi
 - Attachment voters (`MailAttachmentVoter`, `TemplateAttachmentVoter`): a user that does not implement
   `MultiTenantInterface` is treated as a user without tenant instead of raising an `Error`, and the file of a mail must
   be of the `mail_attached_file` configuration (a file of a template with the same id is not read as the file of the
-  mail). A user without tenant (an administrator of the whole application) still reaches every mail and template.
+  mail). The administrators of the whole application (no tenant and `ROLE_HERMES_ALL_TENANTS`) still reach every mail and template.
 - Require `2lenet/crudit-bundle` ^1.24.2 (the `get()` of the datasources goes through the query builder, which the
   isolation of the tenants relies on). Crudit gives the bricks of the tabs a role of their own, and a tab is displayed
   when one of its bricks is granted: the tabs of the mail, template, link, type and email error pages need new roles
@@ -156,11 +161,10 @@ Security release: mail templates can no longer reach the application through Twi
   longer by a hidden `tenantId` field of the form, which could be changed to create a template for another tenant.
   The constructor of `PersonalizedTemplateType` loses its `MultiTenantManager` argument (and a template edited keeps
   its tenant).
-- Multi-tenant: a user without tenant (an administrator of the whole application) sees and reaches everything, a user
-  that has a tenant only what belongs to it, in the lists and on the routes alike. `MultiTenantManager::isOwner()` accepts
-  everything for the former (it used to refuse what has a tenant), the datasources of mails, recipients and personalized
-  templates only filter on the tenant of a user that has one (`MultiTenantManager::mustFilterByTenant()`). A new
-  personalized template needs a tenant: the form asks an administrator without tenant to choose it (field `tenant`, new
-  templates only). A mail created by an administrator without tenant has none either. "Copy for a tenant" still needs
-  a user that has a tenant.
+- Multi-tenant: a user that has a tenant only reaches what belongs to it, in the lists and on the routes alike; a user
+  with no tenant and the role `ROLE_HERMES_ALL_TENANTS` reaches everything (`MultiTenantManager::canSeeAllTenants()`,
+  `isOwner()`, `mustFilterByTenant()`: the datasources of mails, recipients and personalized templates filter on the
+  tenant of every other user). A new personalized template needs a tenant: the form asks an administrator of all the
+  tenants to choose it (field `tenant`, new templates only). A mail created by such an administrator has none either.
+  "Copy for a tenant" still needs a user that has a tenant.
   The route of the autocomplete of that field is `lle_hermes.tenant_autocomplete_route` (Crudit's guess by default).

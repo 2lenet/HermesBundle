@@ -12,6 +12,7 @@ use Lle\HermesBundle\Form\PersonalizedTemplateType;
 use Lle\HermesBundle\Form\TemplateType;
 use Lle\HermesBundle\Form\Type\MailHtmlType;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Lle\HermesBundle\Service\MultiTenantManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -35,6 +36,7 @@ class MailHtmlFieldTest extends TestCase
         yield 'template' => [static fn(bool $translatable) => new TemplateType($translatable), $template];
         yield 'personalized template' => [
             static fn(bool $translatable, TestCase $test) => new PersonalizedTemplateType(
+                $test->createStub(MultiTenantManager::class),
                 $translatable,
             ),
             $template,

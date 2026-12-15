@@ -10,6 +10,7 @@ use Lle\EntityFileBundle\Entity\EntityFile;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Security\MailAttachmentVoter;
+use Lle\HermesBundle\Service\MultiTenantManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -98,19 +99,55 @@ class MailAttachmentVoterTest extends TestCase
     }
 
     /**
-     * A user without tenant is an administrator of the whole application: it reaches the mails of every tenant, and the
-     * ones that have none.
+     * A user without tenant that has the role ALL_TENANTS is an administrator of the whole application: it reaches the
+     * mails of every tenant, and the ones that have none.
      */
     #[DataProvider('verbs')]
-    public function testAUserWithoutTenantReachesTheMailsOfEveryTenant(string $attribute, string $role): void
+    public function testAnAdministratorOfAllTenantsReachesTheMailsOfEveryTenant(string $attribute, string $role): void
     {
+        $roles = [$role, MultiTenantManager::ALL_TENANTS_ROLE];
+
         $this->assertSame(
             VoterInterface::ACCESS_GRANTED,
-            $this->vote($attribute, $this->newSubject($attribute, self::OTHER_TENANT), [$role], true, null, null),
+            $this->vote($attribute, $this->newSubject($attribute, self::OTHER_TENANT), $roles, true, null, null),
         );
         $this->assertSame(
             VoterInterface::ACCESS_GRANTED,
+            $this->vote($attribute, $this->newSubject($attribute, self::TENANT), $roles, true, null, null),
+        );
+    }
+
+    /**
+     * A missing tenant alone opens nothing: without the role the user only reaches the mails that have none.
+     */
+    #[DataProvider('verbs')]
+    public function testAUserWithoutTenantAndWithoutTheRoleOnlyReachesTheMailsWithoutTenant(
+        string $attribute,
+        string $role,
+    ): void {
+        $this->assertSame(
+            VoterInterface::ACCESS_DENIED,
             $this->vote($attribute, $this->newSubject($attribute, self::TENANT), [$role], true, null, null),
+        );
+        $this->assertSame(
+            VoterInterface::ACCESS_GRANTED,
+            $this->vote($attribute, new Mail(), [$role], true, null, null),
+        );
+    }
+
+    /**
+     * The role does not open the mails of the others to a user that has a tenant.
+     */
+    #[DataProvider('verbs')]
+    public function testTheRoleAllTenantsDoesNothingForAUserThatHasATenant(string $attribute, string $role): void
+    {
+        $this->assertSame(
+            VoterInterface::ACCESS_DENIED,
+            $this->vote(
+                $attribute,
+                $this->newSubject($attribute, self::OTHER_TENANT),
+                [$role, MultiTenantManager::ALL_TENANTS_ROLE],
+            ),
         );
     }
 
@@ -130,7 +167,7 @@ class MailAttachmentVoterTest extends TestCase
             $this->vote(
                 MailAttachmentVoter::READ,
                 $this->newFile(self::OTHER_TENANT),
-                ['ROLE_HERMES_MAIL_ENTITYFILE_READ'],
+                ['ROLE_HERMES_MAIL_ENTITYFILE_READ', MultiTenantManager::ALL_TENANTS_ROLE],
                 true,
                 null,
                 self::TENANT,

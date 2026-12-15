@@ -46,9 +46,25 @@ class MailRecovererTest extends TestCase
 
     public function testAMessageWithoutRecipientIsRefused(): void
     {
-        $recoverer = $this->newRecoverer(false, $this->server("Final-Recipient: rfc822;a@example.test\r\n"));
+        $recoverer = $this->newRecoverer(false, $this->server("Status: 5.1.1\r\n"));
 
         $this->assertFalse($this->recover($recoverer));
+    }
+
+    public function testTheFinalRecipientIsUsedWhenThereIsNoOriginalOne(): void
+    {
+        $recoverer = $this->newRecoverer(false, $this->server("Final-Recipient: rfc822;a@example.test\r\n"));
+
+        $this->assertTrue($this->recover($recoverer));
+        $this->assertSame('a@example.test', $this->emailError()->getEmail());
+    }
+
+    public function testAMessageThatCannotBeReadIsNeverDeletedWithoutTheSignature(): void
+    {
+        $server = $this->server("Status: 5.1.1\r\n");
+        $server->expects($this->never())->method('deleteMail');
+
+        $this->assertFalse($this->recover($this->newRecoverer(false, $server)));
     }
 
     public function testTheBodyIsTruncated(): void

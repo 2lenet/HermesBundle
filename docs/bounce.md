@@ -32,7 +32,7 @@ The mailbox is a public address: anyone can write to it a message whose subject 
 return path of each mail (`bounce+r<recipient id>.<signature>@domain`, from `bounce_user` or the custom bounce address
 of the template) and only a bounce that carries that address is saved, for the recipient the signature names. It needs
 a mailbox that accepts `+tag` addresses, and a server that keeps the address in the bounce (`Delivered-To`,
-`X-Original-To`, or quoted in the report). A bounce that is not signed is deleted without being processed (`bounce_rejected: delete`, the default; `keep` leaves
+`X-Original-To`, or quoted in the report). With this option, a bounce that is not signed is deleted without being processed (`bounce_rejected: delete`, the default; `keep` leaves
 it in the mailbox): the bounces of the mails sent before `bounce_verp` was turned on are lost, so turn it on once they
 are processed, or keep them during the transition. The whole mailbox is read, so forged messages do not hide the real
 bounces.

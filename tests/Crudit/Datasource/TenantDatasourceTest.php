@@ -88,14 +88,31 @@ class TenantDatasourceTest extends TestCase
     }
 
     /**
-     * A user without tenant is an administrator of the whole application: it reaches the resources of every tenant.
+     * A user without tenant that has the role ALL_TENANTS is an administrator of the whole application: it reaches the
+     * resources of every tenant.
      */
     #[DataProvider('datasources')]
-    public function testAUserWithoutTenantFindsTheResourceOfAnyTenant(string $datasource, string $entity): void
+    public function testAnAdministratorOfAllTenantsFindsTheResourceOfAnyTenant(string $datasource, string $entity): void
     {
         $resource = $this->newResource($entity, self::OTHER_TENANT);
 
-        $this->assertSame($resource, $this->newDatasource($datasource, $resource, \stdClass::class, null)->get(1));
+        $this->assertSame(
+            $resource,
+            $this->newDatasource($datasource, $resource, \stdClass::class, null, true)->get(1),
+        );
+    }
+
+    /**
+     * A missing tenant alone opens nothing.
+     */
+    #[DataProvider('datasources')]
+    public function testAUserWithoutTenantAndWithoutTheRoleDoesNotFindTheResourceOfATenant(
+        string $datasource,
+        string $entity,
+    ): void {
+        $resource = $this->newResource($entity, self::OTHER_TENANT);
+
+        $this->assertNull($this->newDatasource($datasource, $resource, \stdClass::class, null)->get(1));
     }
 
     public function testAUserWithoutTenantStillDoesNotTakeAGlobalTemplateForAPersonalizedOne(): void
@@ -103,7 +120,13 @@ class TenantDatasourceTest extends TestCase
         $template = $this->newResource(Template::class, null);
 
         $this->assertNull(
-            $this->newDatasource(PersonalizedTemplateDatasource::class, $template, \stdClass::class, null)->get(1),
+            $this->newDatasource(
+                PersonalizedTemplateDatasource::class,
+                $template,
+                \stdClass::class,
+                null,
+                true,
+            )->get(1),
         );
     }
 
@@ -155,6 +178,7 @@ class TenantDatasourceTest extends TestCase
         ?object $resource,
         ?string $tenantClass = \stdClass::class,
         ?int $userTenant = self::CURRENT_TENANT,
+        bool $allTenants = false,
     ): MailDatasource|RecipientDatasource|PersonalizedTemplateDatasource {
         $repository = $this->createStub(EntityRepository::class);
         $repository->method('find')->willReturn($resource);
@@ -187,6 +211,9 @@ class TenantDatasourceTest extends TestCase
         };
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
+        $security->method('isGranted')->willReturnCallback(
+            static fn (string $role): bool => $allTenants && $role === MultiTenantManager::ALL_TENANTS_ROLE,
+        );
         $manager = new MultiTenantManager(new ParameterBag(['lle_hermes.tenant_class' => $tenantClass]), $security);
 
         if ($datasource === PersonalizedTemplateDatasource::class) {

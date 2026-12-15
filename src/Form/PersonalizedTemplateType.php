@@ -28,11 +28,11 @@ class PersonalizedTemplateType extends AbstractType
     use TranslatableFieldsTrait;
 
     public function __construct(
+        private readonly MultiTenantManager $multiTenantManager,
         #[Autowire(param: 'lle_hermes.translatable_mail')]
         bool $translatableMail = true,
         #[Autowire(param: 'lle_hermes.template_class')]
         private string $templateClass = Template::class,
-        private readonly ?MultiTenantManager $multiTenantManager = null,
         #[Autowire(param: 'lle_hermes.tenant_autocomplete_route')]
         private readonly ?string $tenantAutocompleteRoute = null,
     ) {
@@ -146,11 +146,10 @@ class PersonalizedTemplateType extends AbstractType
     private function addTenantChoice(FormBuilderInterface $builder, object $template): void
     {
         $manager = $this->multiTenantManager;
-        $tenantClass = $manager?->getTenantClass();
+        $tenantClass = $manager->getTenantClass();
         if (
-            !$manager
-            || !$tenantClass
-            || $manager->getTenantId() !== null
+            !$tenantClass
+            || !$manager->canSeeAllTenants()
             || !$template instanceof TemplateInterface
             || $template->getTenantId() !== null
         ) {

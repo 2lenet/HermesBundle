@@ -7,6 +7,7 @@ use Lle\EntityFileBundle\Entity\EntityFileInterface;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Crudit\Config\MailCrudConfig;
 use Lle\HermesBundle\Entity\Mail;
+use Lle\HermesBundle\Service\MultiTenantManager;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -62,10 +63,11 @@ class MailAttachmentVoter extends Voter
                 return false;
             }
 
-            // A user without tenant (an administrator of the whole application) reaches every mail; one that has a
-            // tenant only reaches the mails of its tenant.
+            // An administrator of the whole application (no tenant and the role ALL_TENANTS_ROLE) reaches every mail;
+            // the others only the mails of their tenant (a user without tenant, nor the role, the ones without).
             $tenantId = $this->getTenantId($token);
-            if ($tenantId && $mail->getTenantId() !== $tenantId) {
+            $allTenants = $tenantId === null && $this->security->isGranted(MultiTenantManager::ALL_TENANTS_ROLE);
+            if (!$allTenants && $mail->getTenantId() !== $tenantId) {
                 return false;
             }
         }

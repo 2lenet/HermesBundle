@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lle\HermesBundle\Service;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
@@ -32,6 +33,7 @@ class TrackingUrlSigner
     public function __construct(
         ParameterBagInterface $parameters,
         protected readonly ?ClockInterface $clock = null,
+        protected readonly ?LoggerInterface $logger = null,
     ) {
         /** @var string $secret */
         $secret = $parameters->get('lle_hermes.app_secret');
@@ -80,13 +82,18 @@ class TrackingUrlSigner
      */
     public function acceptsUnsignedUrls(): bool
     {
-        if ($this->legacyLinksEnd === null) {
-            return true;
+        $now = $this->clock?->now() ?? new \DateTimeImmutable();
+        $accepted = $this->legacyLinksEnd === null || $now <= $this->legacyLinksEnd;
+
+        if ($accepted) {
+            // so that a project sees how many of these URLs are still used, and can set the day
+            // (lle_hermes.tracking.legacy_links_until) from which they are refused
+            $this->logger?->warning(
+                'Hermes: a tracking URL without signature is accepted (lle_hermes.tracking.legacy_links_until).',
+            );
         }
 
-        $now = $this->clock?->now() ?? new \DateTimeImmutable();
-
-        return $now <= $this->legacyLinksEnd;
+        return $accepted;
     }
 
     /**

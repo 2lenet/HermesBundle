@@ -32,7 +32,6 @@ class MailController extends AbstractCrudController
     use BatchResendFormTrait;
     use TraitCrudController {
         TraitCrudController::show as traitShow;
-        TraitCrudController::edit as traitEdit;
         TraitCrudController::delete as traitDelete;
     }
 
@@ -129,23 +128,6 @@ class MailController extends AbstractCrudController
         }
 
         return new BinaryFileResponse($path);
-    }
-
-    /**
-     * @param int|string $id
-     */
-    #[Route('/edit/{id}')]
-    public function edit(Request $request, $id): Response
-    {
-        $mail = $this->getResource($request, false);
-        if ($mail instanceof Mail && !$this->multiTenantManager->isOwner($mail)) {
-            $this->denyAccessUnlessGranted('ROLE_' . $this->config->getName() . '_EDIT');
-            $this->addFlash(FlashBrickResponse::ERROR, 'flash.not_owner.mail');
-
-            return $this->redirectToRoute($this->config->getRootRoute() . '_index');
-        }
-
-        return $this->traitEdit($request, $id);
     }
 
     #[Route('/show/{id}')]

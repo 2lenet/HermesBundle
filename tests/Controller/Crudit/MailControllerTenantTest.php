@@ -87,25 +87,6 @@ class MailControllerTenantTest extends TestCase
         $this->assertInstanceOf(BinaryFileResponse::class, $response);
     }
 
-    public function testEditingAMailOfAnotherTenantIsRefusedBeforeTheFormIsBuilt(): void
-    {
-        $datasource = $this->createStub(DatasourceInterface::class);
-        $datasource->method('get')->willReturn($this->newMail(self::OTHER_TENANT));
-        $controller = $this->newController($datasource);
-        $request = new Request([], [], ['id' => 1]);
-        $request->setSession(new Session(new MockArraySessionStorage()));
-
-        try {
-            $response = $controller->edit($request, 1);
-        } catch (AccessDeniedException | NotFoundHttpException) {
-            $this->addToAssertionCount(1);
-
-            return;
-        }
-
-        $this->assertInstanceOf(RedirectResponse::class, $response);
-    }
-
     private function newMail(int $tenantId): Mail
     {
         $mail = (new Mail())->setStatus(Mail::STATUS_DRAFT);

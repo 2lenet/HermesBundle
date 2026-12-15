@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Lle\HermesBundle\Service;
 
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
@@ -29,6 +30,7 @@ class TokenSigner
     public function __construct(
         ParameterBagInterface $parameters,
         protected readonly ?ClockInterface $clock = null,
+        protected readonly ?LoggerInterface $logger = null,
     ) {
         /** @var string $secret */
         $secret = $parameters->get('lle_hermes.app_secret');
@@ -57,7 +59,15 @@ class TokenSigner
             return true;
         }
 
-        return $this->acceptsLegacy() && hash_equals(md5($legacyData . $this->secret), $token);
+        $legacy = $this->acceptsLegacy() && hash_equals(md5($legacyData . $this->secret), $token);
+        if ($legacy) {
+            // so that a project sees when these links are no longer used (lle_hermes.tokens.legacy_md5_until)
+            $this->logger?->warning(
+                'Hermes: a link with an md5 token is accepted (lle_hermes.tokens.legacy_md5_until).',
+            );
+        }
+
+        return $legacy;
     }
 
     public function acceptsLegacy(): bool

@@ -10,6 +10,7 @@ use Lle\EntityFileBundle\Entity\EntityFile;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Entity\Template;
 use Lle\HermesBundle\Security\TemplateAttachmentVoter;
+use Lle\HermesBundle\Service\MultiTenantManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -69,16 +70,28 @@ class TemplateAttachmentVoterTest extends TestCase
     }
 
     /**
-     * A user without tenant is an administrator of the whole application: it reaches the templates of every tenant,
-     * with the role of the verb.
+     * A user without tenant that has the role ALL_TENANTS is an administrator of the whole application: it reaches the
+     * templates of every tenant, with the role of the verb. Without the role, a missing tenant opens nothing.
      */
     #[DataProvider('verbs')]
-    public function testAUserWithoutTenantReachesTheTemplatesOfEveryTenant(string $attribute, string $verb): void
-    {
+    public function testOnlyAnAdministratorOfAllTenantsWithoutTenantReachesTheTemplatesOfEveryTenant(
+        string $attribute,
+        string $verb,
+    ): void {
         $role = 'ROLE_HERMES_PERSONALIZED_TEMPLATE_ENTITYFILE_' . $verb;
+        $all = MultiTenantManager::ALL_TENANTS_ROLE;
 
-        $this->assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($attribute, self::TENANT, [$role], true, null));
+        $this->assertSame(
+            VoterInterface::ACCESS_GRANTED,
+            $this->vote($attribute, self::TENANT, [$role, $all], true, null),
+        );
+        $this->assertSame(VoterInterface::ACCESS_DENIED, $this->vote($attribute, self::TENANT, [$role], true, null));
         $this->assertSame(VoterInterface::ACCESS_DENIED, $this->vote($attribute, self::TENANT, [], true, null));
+        // the role does nothing for a user that has another tenant
+        $this->assertSame(
+            VoterInterface::ACCESS_DENIED,
+            $this->vote($attribute, self::TENANT + 1, [$role, $all]),
+        );
     }
 
     public function testTheRolesOfTheOtherVerbsAndOfTheScreenAreNotEnough(): void

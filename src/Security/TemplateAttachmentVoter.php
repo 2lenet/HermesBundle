@@ -9,6 +9,7 @@ use Lle\EntityFileBundle\Entity\EntityFileInterface;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
 use Lle\HermesBundle\Crudit\Config\TemplateCrudConfig;
 use Lle\HermesBundle\Contracts\TemplateInterface;
+use Lle\HermesBundle\Service\MultiTenantManager;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -79,8 +80,9 @@ class TemplateAttachmentVoter extends Voter
 
         $userTenantId = $this->getTenantId($token);
 
-        // A user without tenant (an administrator of the whole application) reaches every template.
-        return !$userTenantId || $userTenantId === $tenantId;
+        // An administrator of the whole application (no tenant and the role ALL_TENANTS_ROLE) reaches every template.
+        return $userTenantId === $tenantId
+            || ($userTenantId === null && $this->security->isGranted(MultiTenantManager::ALL_TENANTS_ROLE));
     }
 
     protected function getTemplate(mixed $subject): ?TemplateInterface

@@ -139,10 +139,11 @@ class MailRecoverer
             ? $this->getSignedToEmail((string)$this->mailServerManager->getMailHeader($mail->uid), $mailBody)
             : $this->getToEmail($mailBody);
         if (!$to) {
-            // It looks like a bounce but names nobody that Hermes sent to (not signed, not an address): a forged
-            // one, or one of a mail sent before the signature. Left in the mailbox, a number of them would stand in
-            // front of the real ones.
-            if ($this->rejected === self::REJECTED_DELETE) {
+            // With the signature (bounce_verp): it looks like a bounce but names nobody that Hermes sent to (not
+            // signed), a forged one or one of a mail sent before the signature. Left in the mailbox, a number of them
+            // would stand in front of the real ones (the mailbox is read in full, but never emptied). Without the
+            // signature a message that cannot be read is never deleted: it may be a real bounce in a format unknown.
+            if ($this->rejected === self::REJECTED_DELETE && $this->bounceReturnPath->isEnabled()) {
                 $this->mailServerManager->deleteMail($mail->uid);
             }
 
@@ -194,15 +195,21 @@ class MailRecoverer
     }
 
     /**
-     * The `Original-Recipient` that the message claims: only a valid address of a sensible length is kept.
+     * The `Original-Recipient` (or else `Final-Recipient`) that the message claims: only a valid address of a
+     * sensible length is kept.
      */
     protected function getToEmail(string $mailBody): ?string
     {
-        if (!preg_match('/^Original-Recipient:[ \t]*(?:rfc822[ \t]*;)?[ \t]*(.+?)[ \t]*\r?$/mi', $mailBody, $match)) {
-            return null;
+        // Final-Recipient is the one that RFC 3464 requires: Original-Recipient is optional, and many servers only
+        // send the first. The original one is read before the final one.
+        foreach (['Original', 'Final'] as $kind) {
+            $pattern = '/^' . $kind . '-Recipient:[ \t]*(?:rfc822[ \t]*;)?[ \t]*(.+?)[ \t]*\r?$/mi';
+            if (preg_match($pattern, $mailBody, $match)) {
+                return $this->cleanEmail($match[1]);
+            }
         }
 
-        return $this->cleanEmail($match[1]);
+        return null;
     }
 
     protected function cleanEmail(string $email): ?string

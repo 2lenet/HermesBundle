@@ -41,6 +41,18 @@ own roles (`ROLE_HERMES_MAIL_ENTITYFILE_READ`, `_WRITE` and `_DELETE`, and the o
 [Files attached to mails and templates: roles](#files-attached-to-mails-and-templates-roles)). Your own tabs, actions and menu links, and the ones you add to the Hermes
 crud configs, need a role too (`generate_default_role` no longer exists).
 
+## Multi-tenant: the role `ROLE_HERMES_ALL_TENANTS` for the administrators of the whole application
+
+With `tenant_class`, a user that has a tenant only reaches what belongs to it (lists, show, edit, delete, attachments of
+mails, recipients and templates). A user reaches **every** tenant only if it has **no tenant** (`getTenantId()` is `null`)
+**and** the role **`ROLE_HERMES_ALL_TENANTS`**: a missing tenant alone (account badly created, tenant not attached yet)
+opens nothing, such a user only reaches what has no tenant, and the role does nothing for a user that has a tenant.
+**Give `ROLE_HERMES_ALL_TENANTS` to the administrators that used to see everything.**
+
+A new personalized template needs a tenant: such an administrator chooses it in the form
+(`lle_hermes.tenant_autocomplete_route` is the route of the autocomplete of the tenants, when Crudit's guess is wrong).
+"Copy for a tenant" still needs a user that has a tenant.
+
 ## Mail status `partially_sent` renamed to `sent_with_errors`
 
 The status of a mail sent with at least one recipient in error is now `sent_with_errors`
@@ -146,6 +158,13 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
   with `CKEditorType` must use `MailHtmlType` (or `'sanitize' => false`), or Crudit will strip the template.
 - **The mail delete only accepts POST with the `crudit` CSRF token**, as the other Crudit deletes. A link written by
   hand to `/mail/delete/{id}` must use `data-crudit-post`.
+- **`PersonalizedTemplateType`**: `MultiTenantManager` stays its first constructor argument, and the new last one is
+  the route of the autocomplete of the tenants. The hidden `tenantId` field is gone (the tenant is set from the user).
+- **An unsigned `fallback` of a link whose mail was purged** gives a 404 (it used to redirect): an URL that is not
+  signed is never followed, which closes the open redirect.
+- **Warnings in the logs**: while `tracking.legacy_links_until` or `tokens.legacy_md5_until` is not set (or not
+  reached), each URL without signature and each md5 token that is accepted is logged as a warning: use them to see
+  when the old links are no longer used, and set the day.
 - **The attachment directory of a mail is deleted with the mail** (`MailAttachmentListener`, once the flush is
   committed), for any `EntityManager::remove()` of a mail. A project which deleted it itself after removing a mail can
   drop that code. A purge of mails by a DQL or SQL `DELETE` does not trigger it: keep deleting the directories there.
@@ -306,9 +325,10 @@ connection that was not required to be encrypted, and the certificate was never 
   `$ssl` argument, which was not used;
 - `bounce_verp: true` (off by default) signs the return path and refuses the bounces that are not signed, which is the
   only protection against a message written to the mailbox to block an address. It needs a mailbox that accepts
-  `+tag` addresses. **A bounce that is not signed is deleted without being processed** (`bounce_rejected: delete`,
-  the default; `keep` leaves it in the mailbox), so that forged messages cannot fill the head of the box: the bounces
-  of the mails sent before you turn `bounce_verp` on are lost. Turn it on once those are bounced, or use
+  `+tag` addresses. **With `bounce_verp`, a bounce that is not signed is deleted without being processed**
+  (`bounce_rejected: delete`, the default; `keep` leaves it in the mailbox), so that forged messages cannot fill the
+  head of the box: the bounces of the mails sent before you turn `bounce_verp` on are lost. Without `bounce_verp`
+  nothing is deleted, and `Final-Recipient` is read when `Original-Recipient` is missing. Turn it on once those are bounced, or use
   `bounce_rejected: keep` during the transition. The mailbox is now read in full, not only its first 50 messages;
 - the address in a bounce has to be valid (255 characters at most), and `Error::$content` is cut to 10 000 characters.
 

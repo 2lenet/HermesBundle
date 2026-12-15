@@ -65,7 +65,11 @@ class PersonalizedTemplateDatasource extends AbstractDoctrineDatasource
     public function newInstance(): object
     {
         $template = parent::newInstance();
-        if ($template instanceof TemplateInterface && $this->multiTenantManager->mustFilterByTenant()) {
+        if (
+            $template instanceof TemplateInterface
+            && $this->multiTenantManager->isMultiTenantEnabled()
+            && $this->multiTenantManager->getTenantId() !== null
+        ) {
             $template->setTenantId($this->multiTenantManager->getTenantId());
         }
 

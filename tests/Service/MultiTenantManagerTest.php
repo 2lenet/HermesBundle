@@ -24,13 +24,36 @@ class MultiTenantManagerTest extends TestCase
         $this->assertTrue($manager->mustFilterByTenant());
     }
 
-    public function testAUserWithoutTenantOwnsEverything(): void
+    public function testAnAdministratorOfAllTenantsOwnsEverything(): void
     {
-        $manager = $this->newManager(null);
+        $manager = $this->newManager(null, \stdClass::class, true);
 
         $this->assertTrue($manager->isOwner($this->newMail(1)));
         $this->assertTrue($manager->isOwner($this->newMail(null)));
         $this->assertFalse($manager->mustFilterByTenant());
+        $this->assertTrue($manager->canSeeAllTenants());
+    }
+
+    /**
+     * A missing tenant alone (account badly created) is not enough: the role is needed too.
+     */
+    public function testAUserWithoutTenantAndWithoutTheRoleOnlyOwnsWhatHasNoTenant(): void
+    {
+        $manager = $this->newManager(null);
+
+        $this->assertFalse($manager->isOwner($this->newMail(1)));
+        $this->assertTrue($manager->isOwner($this->newMail(null)));
+        $this->assertTrue($manager->mustFilterByTenant());
+        $this->assertFalse($manager->canSeeAllTenants());
+    }
+
+    public function testTheRoleDoesNothingForAUserThatHasATenant(): void
+    {
+        $manager = $this->newManager(1, \stdClass::class, true);
+
+        $this->assertFalse($manager->isOwner($this->newMail(2)));
+        $this->assertTrue($manager->mustFilterByTenant());
+        $this->assertFalse($manager->canSeeAllTenants());
     }
 
     public function testNothingIsFilteredWithoutTenantClass(): void
@@ -46,8 +69,11 @@ class MultiTenantManagerTest extends TestCase
         return (new Mail())->setTenantId($tenantId);
     }
 
-    private function newManager(?int $userTenant, ?string $tenantClass = \stdClass::class): MultiTenantManager
-    {
+    private function newManager(
+        ?int $userTenant,
+        ?string $tenantClass = \stdClass::class,
+        bool $allTenants = false,
+    ): MultiTenantManager {
         $user = new class ($userTenant) implements UserInterface, MultiTenantInterface {
             public function __construct(private readonly ?int $tenantId)
             {
@@ -74,6 +100,9 @@ class MultiTenantManagerTest extends TestCase
         };
         $security = $this->createStub(Security::class);
         $security->method('getUser')->willReturn($user);
+        $security->method('isGranted')->willReturnCallback(
+            static fn (string $role): bool => $allTenants && $role === MultiTenantManager::ALL_TENANTS_ROLE,
+        );
 
         return new MultiTenantManager(new ParameterBag(['lle_hermes.tenant_class' => $tenantClass]), $security);
     }

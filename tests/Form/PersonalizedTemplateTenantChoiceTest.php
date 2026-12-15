@@ -70,9 +70,10 @@ class PersonalizedTemplateTenantChoiceTest extends TestCase
     ): void {
         $manager = $this->createStub(MultiTenantManager::class);
         $manager->method('getTenantId')->willReturn($userTenant);
+        $manager->method('canSeeAllTenants')->willReturn($userTenant === null && $tenantClass !== null);
         $manager->method('getTenantClass')->willReturn($tenantClass);
 
-        $type = new PersonalizedTemplateType(false, Template::class, $manager, $route);
+        $type = new PersonalizedTemplateType($manager, false, Template::class, $route);
         (new \ReflectionMethod($type, 'addTenantChoice'))->invoke($type, $builder, $template);
     }
 }

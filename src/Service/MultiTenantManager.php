@@ -9,6 +9,12 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 class MultiTenantManager
 {
+    /**
+     * Given to the administrators of the whole application. A user reaches every tenant only if it has no tenant
+     * AND this role: a missing tenant alone (account badly created, tenant not attached yet) opens nothing.
+     */
+    public const string ALL_TENANTS_ROLE = 'ROLE_HERMES_ALL_TENANTS';
+
     public function __construct(
         private readonly ParameterBagInterface $parameters,
         private readonly Security $security
@@ -42,26 +48,34 @@ class MultiTenantManager
     }
 
     /**
-     * A user without tenant (an administrator of the whole application) reaches everything; a user that has one only
-     * reaches what belongs to its tenant.
+     * Administrator of the whole application: no tenant, and the role ALL_TENANTS_ROLE. Both are needed.
      */
-    public function isOwner(MultiTenantInterface $object): bool
+    public function canSeeAllTenants(): bool
     {
-        if ($this->isMultiTenantEnabled()) {
-            $tenantId = $this->getTenantId();
-            if ($tenantId !== null && $object->getTenantId() !== $tenantId) {
-                return false;
-            }
-        }
-
-        return true;
+        return $this->isMultiTenantEnabled()
+            && $this->getTenantId() === null
+            && $this->security->isGranted(self::ALL_TENANTS_ROLE);
     }
 
     /**
-     * Whether the lists have to be restricted to a tenant: multi-tenant, and a user that belongs to one.
+     * An administrator of the whole application (canSeeAllTenants()) reaches everything; the others only what belongs
+     * to their tenant (a user without tenant, nor the role, only reaches what has none).
+     */
+    public function isOwner(MultiTenantInterface $object): bool
+    {
+        if (!$this->isMultiTenantEnabled() || $this->canSeeAllTenants()) {
+            return true;
+        }
+
+        return $object->getTenantId() === $this->getTenantId();
+    }
+
+    /**
+     * Whether the lists have to be restricted to the tenant of the user: multi-tenant, and not an administrator of
+     * the whole application.
      */
     public function mustFilterByTenant(): bool
     {
-        return $this->isMultiTenantEnabled() && $this->getTenantId() !== null;
+        return $this->isMultiTenantEnabled() && !$this->canSeeAllTenants();
     }
 }
