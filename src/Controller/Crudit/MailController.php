@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Lle\HermesBundle\Controller\Crudit;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 use Lle\CruditBundle\Brick\BrickResponse\FlashBrickResponse;
 use Lle\CruditBundle\Controller\AbstractCrudController;
 use Lle\CruditBundle\Controller\TraitCrudController;
@@ -58,12 +59,10 @@ class MailController extends AbstractCrudController
         $number = $request->query->getInt('number', 30);
         $page = $request->query->getInt('page', 1);
 
-        $tenantId = null;
-        if ($this->multiTenantManager->isMultiTenantEnabled()) {
-            $tenantId = $this->multiTenantManager->getTenantId();
-        }
+        // the mails of the tenant of the user; of no tenant for a user without tenant nor ROLE_HERMES_ALL_TENANTS
+        $restrict = fn (QueryBuilder $qb, string $alias) => $this->multiTenantManager->filterByTenant($qb, $alias);
 
-        $typeTemplates = $this->typeTemplateRepository->findWithMails($tenantId);
+        $typeTemplates = $this->typeTemplateRepository->findWithMails(null, $restrict);
         $typeId = $request->query->getInt('type');
         $currentType = null;
         foreach ($typeTemplates as $typeTemplate) {
@@ -73,7 +72,7 @@ class MailController extends AbstractCrudController
             }
         }
 
-        $mails = $this->mailRepository->getDashboardMails($page, $number, $tenantId, $currentType);
+        $mails = $this->mailRepository->getDashboardMails($page, $number, null, $currentType, $restrict);
 
         $total = count($mails);
         $from = $number * ($page - 1) + 1;

@@ -27,11 +27,15 @@ class MailRepository extends ServiceEntityRepository
         int $number = 30,
         ?int $tenantId = null,
         ?TypeTemplate $typeTemplate = null,
+        ?\Closure $restrict = null,
     ): Paginator {
         $qb = $this->createQueryBuilder("m")
             ->orderBy("m.id", "DESC");
 
-        if ($tenantId) {
+        if ($restrict) {
+            // what the user reaches (MultiTenantManager::filterByTenant()), given the query builder and its alias
+            $restrict($qb, 'm');
+        } elseif ($tenantId) {
             $qb->andWhere('m.tenantId = :id')
                 ->setParameter('id', $tenantId);
         }

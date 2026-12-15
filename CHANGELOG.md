@@ -170,3 +170,6 @@ Security release: mail templates can no longer reach the application through Twi
   tenants to choose it (field `tenant`, new templates only). A mail created by such an administrator has none either.
   "Copy for a tenant" still needs a user that has a tenant.
   The route of the autocomplete of that field is `lle_hermes.tenant_autocomplete_route` (Crudit's guess by default).
+- Dashboard (`MailController::dashboard()`): the mails and types are restricted with `MultiTenantManager::filterByTenant()`,
+  like the lists: a user without tenant nor `ROLE_HERMES_ALL_TENANTS` no longer sees the mails of every tenant on it
+  (`MailRepository::getDashboardMails()` and `TypeTemplateRepository::findWithMails()` take that filter as a closure).
