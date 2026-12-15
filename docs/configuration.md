@@ -207,6 +207,7 @@ All keys live under the `lle_hermes` root in `config/packages/lle_hermes.yaml`:
 | `bounce_password` | string | yes | — | Password for the bounce mailbox. |
 | `bounce_encryption` | `ssl`\|`tls`\|`none` | no | `ssl` | Connection to the bounce mailbox: `ssl` (implicit TLS, usually port 995), `tls` (STARTTLS) or `none`. |
 | `bounce_validate_cert` | bool | no | `true` | Verify the certificate of the bounce mailbox. Only turn it off for a server you control. |
+| `bounce_rejected` | string | no | `delete` | What becomes of a message that looks like a bounce but names nobody that Hermes sent to (forged, or sent before `bounce_verp`): `delete` or `keep` it in the mailbox. |
 | `bounce_verp` | bool | no | `false` | Sign the return path of the mails (`bounce+r<id>.<signature>@domain`) and only accept the bounces that carry it. Needs a mailbox that accepts `+tag` addresses. See [bounce.md](bounce.md). |
 | `attachment_path` | string | no | `/data/hermes/attachments/` | Filesystem path where attachments are stored. |
 | `upload_path` | string | no | `/upload/images/` | Path where images decoded from base64 are written. |

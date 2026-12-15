@@ -163,9 +163,45 @@ class TemplateAttachmentVoterTest extends TestCase
         $voter = new TemplateAttachmentVoter($em, $security, Template::class);
 
         $asTemplate = $voter->vote($token, $template, [$attribute]);
-        $asFile = $voter->vote($token, (new EntityFile())->setEntityId(1), [$attribute]);
+        $file = (new EntityFile())->setEntityId(1)->setConfigName('attached_file');
+        $asFile = $voter->vote($token, $file, [$attribute]);
         $this->assertSame($templateExists ? $asTemplate : VoterInterface::ACCESS_DENIED, $asFile);
 
         return $asFile;
+    }
+
+    public function testTheFileOfAnotherConfigurationIsNotTakenForTheFileOfATemplate(): void
+    {
+        $template = new Template();
+        $em = $this->createStub(EntityManagerInterface::class);
+        $repository = $this->createStub(EntityRepository::class);
+        $repository->method('find')->willReturn($template);
+        $em->method('getRepository')->willReturn($repository);
+        $user = new class implements UserInterface {
+            public function getRoles(): array
+            {
+                return ['ROLE_HERMES_TEMPLATE_ENTITYFILE_READ'];
+            }
+
+            public function eraseCredentials(): void
+            {
+            }
+
+            public function getUserIdentifier(): string
+            {
+                return 'user';
+            }
+        };
+        $token = $this->createStub(TokenInterface::class);
+        $token->method('getUser')->willReturn($user);
+        $voter = new TemplateAttachmentVoter($em, $this->createStub(Security::class), Template::class);
+
+        foreach (['mail_attached_file', null] as $config) {
+            $file = (new EntityFile())->setEntityId(1)->setConfigName($config);
+            $this->assertSame(
+                VoterInterface::ACCESS_DENIED,
+                $voter->vote($token, $file, [TemplateAttachmentVoter::READ]),
+            );
+        }
     }
 }

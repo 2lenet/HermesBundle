@@ -83,7 +83,7 @@ class MailRecovererTest extends TestCase
     public function testABounceWithoutSignatureIsIgnoredWhenTheSignatureIsOn(): void
     {
         $server = $this->server("Original-Recipient: rfc822;victim@example.test\r\n", "To: bounce@example.test\r\n");
-        $server->expects($this->never())->method('deleteMail');
+        $server->expects($this->once())->method('deleteMail')->with(1);
         $recoverer = $this->newRecoverer(true, $server, [5 => 'client@example.test']);
 
         $this->assertFalse($this->recover($recoverer));
@@ -96,6 +96,33 @@ class MailRecovererTest extends TestCase
         $recoverer = $this->newRecoverer(true, $this->server('x', "To: $signed\r\n"), []);
 
         $this->assertFalse($this->recover($recoverer));
+    }
+
+    public function testARefusedBounceIsKeptWhenTheConfigurationSaysSo(): void
+    {
+        $server = $this->server("Original-Recipient: rfc822;victim@example.test\r\n", "To: bounce@example.test\r\n");
+        $server->expects($this->never())->method('deleteMail');
+        $recoverer = $this->newRecoverer(true, $server, [], 'keep');
+
+        $this->assertFalse($this->recover($recoverer));
+    }
+
+    public function testRefusedMessagesDoNotStandInFrontOfTheRealBounces(): void
+    {
+        $signed = $this->path()->forRecipient('bounce@example.test', 5);
+        $server = $this->server('x', "To: $signed\r\n");
+        $server->method('countMails')->willReturn(450);
+        $server->method('getMails')->willReturnCallback(static function (int $limit, int $offset): array {
+            $messages = [];
+            for ($i = $offset + 1; $i <= min($offset + $limit, 450); $i++) {
+                $messages[] = (object)['uid' => $i, 'subject' => $i <= 300 ? 'Hello' : '550 User unknown'];
+            }
+
+            return $messages;
+        });
+        $recoverer = $this->newRecoverer(true, $server, [5 => 'client@example.test']);
+
+        $this->assertSame(50, (new \ReflectionMethod(MailRecoverer::class, 'scan'))->invoke($recoverer, 50));
     }
 
     private function path(): BounceReturnPath
@@ -127,8 +154,12 @@ class MailRecovererTest extends TestCase
     /**
      * @param array<int, string> $recipients
      */
-    private function newRecoverer(bool $verp, Pop3Manager $server, array $recipients = []): MailRecoverer
-    {
+    private function newRecoverer(
+        bool $verp,
+        Pop3Manager $server,
+        array $recipients = [],
+        string $rejected = 'delete',
+    ): MailRecoverer {
         $recipientRepository = $this->createStub(EntityRepository::class);
         $recipientRepository->method('find')->willReturnCallback(
             static fn (int $id): ?Recipient => isset($recipients[$id])
@@ -147,6 +178,7 @@ class MailRecovererTest extends TestCase
         });
 
         $bag = $this->bag($verp);
+        $bag->set('lle_hermes.bounce_rejected', $rejected);
         $recoverer = new MailRecoverer($em, new MailAnalyzer(), $bag, new BounceReturnPath($bag));
         (new \ReflectionProperty(MailRecoverer::class, 'mailServerManager'))->setValue($recoverer, $server);
 

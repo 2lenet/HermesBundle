@@ -82,8 +82,11 @@ class Sender
                 }
             }
         } finally {
-            foreach ($mails as $mail) {
-                $this->updateMail($mail);
+            // a closed entity manager (the exception comes from Doctrine) would raise again and hide the first error
+            if ($this->em->isOpen()) {
+                foreach ($mails as $mail) {
+                    $this->updateMail($mail);
+                }
             }
         }
 

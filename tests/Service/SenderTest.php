@@ -368,6 +368,7 @@ class SenderTest extends TestCase
     public function testOneFlushPerRecipientAndOneUpdateOfTheMailPerRun(): void
     {
         $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('isOpen')->willReturn(true);
         $em->expects(self::exactly(5 + 1))->method('flush');
         $mailBuilder = $this->createMock(MailBuilder::class);
         $mailBuilder->method('buildMail')->willReturn(new Email());
@@ -583,7 +584,10 @@ class SenderTest extends TestCase
 
     protected function getMockEntityManager(): EntityManagerInterface
     {
-        return $this->createMock(EntityManagerInterface::class);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('isOpen')->willReturn(true);
+
+        return $em;
     }
 
     protected function getMockParameterBag(): ParameterBagInterface

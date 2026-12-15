@@ -35,7 +35,8 @@ class TrackingUrlSigner
     ) {
         /** @var string $secret */
         $secret = $parameters->get('lle_hermes.app_secret');
-        $this->secret = $secret;
+        // a key of its own: a signature seen in a URL gives nothing about the secret, nor about the other tokens
+        $this->secret = hash_hmac('sha256', 'lle_hermes.tracking', $secret);
 
         $until = $parameters->has('lle_hermes.tracking_legacy_links_until')
             ? $parameters->get('lle_hermes.tracking_legacy_links_until')

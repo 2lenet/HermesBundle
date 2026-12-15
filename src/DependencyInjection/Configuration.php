@@ -104,6 +104,12 @@ class Configuration implements ConfigurationInterface
                 ->info('Verify the certificate of the bounce mailbox. Only turn it off for a server you control.')
                 ->defaultTrue()
             ->end()
+            ->enumNode('bounce_rejected')
+                ->info('What becomes of a message that looks like a bounce but names nobody that Hermes sent to '
+                    . '(forged, or not signed with bounce_verp): `delete` or `keep` it in the mailbox.')
+                ->values(['delete', 'keep'])
+                ->defaultValue('delete')
+            ->end()
             ->booleanNode('bounce_verp')
                 ->info('Sign the return path of the mails (bounce+r<id>.<signature>@domain) and only accept the '
                     . 'bounces that carry it. Needs a mailbox that accepts +tag addresses.')

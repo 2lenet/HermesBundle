@@ -209,8 +209,11 @@ class MailResenderTest extends TestCase
 
     protected function getSender(): Sender
     {
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('isOpen')->willReturn(true);
+
         return new Sender(
-            $this->createMock(EntityManagerInterface::class),
+            $em,
             $this->createMock(EmailErrorRepository::class),
             $this->createMock(MailerInterface::class),
             $this->createMock(MailBuilder::class),

@@ -4,6 +4,19 @@
 
 Security release: mail templates can no longer reach the application through Twig. See [UPGRADE-1.15.md](UPGRADE-1.15.md).
 
+**To read before upgrading**
+
+- **The tracking URLs without signature are still accepted by default** (`lle_hermes.tracking.legacy_links_until: null`):
+  until you set a date, the guessing of ids (audit S1) stays possible on the mails sent before 1.15. Set the day from
+  which they are refused (the time your recipients need to click: a few weeks), `tokens.legacy_md5_until` likewise for
+  the unsubscription and consent links, which may stay open longer.
+- **Breaking: `bounce_port`, `recipient_*_retry` and `attachment_nb_days_before_deletion` are integers.** A
+  `%env(BOUNCE_PORT)%` without `int:` no longer compiles: write `%env(int:BOUNCE_PORT)%`.
+- **Breaking: `bounce_encryption` is `ssl` by default** (verified TLS): a POP3 mailbox in clear text on port 110 no
+  longer connects (`none` or `tls` with `bounce_validate_cert: false` to keep it, knowing the risk).
+- The bounce mailbox is read in full (not only its first 50 messages), and a message that looks like a bounce but names
+  nobody that Hermes sent to is deleted (`bounce_rejected: keep` to leave it).
+
 - Render mail templates with a dedicated Twig environment (`MailTwigEnvironment`, service `lle_hermes.mail_twig`):
   no globals, no template files, only Twig core, Hermes consent and — when present — routing, translation and Intl
   extensions, plus the extensions listed in `lle_hermes.mail_twig.extensions`.
@@ -134,3 +147,8 @@ Security release: mail templates can no longer reach the application through Twi
   when one of its bricks is granted: the tabs of the mail, template, link, type and email error pages need new roles
   (`ROLE_HERMES_MAIL_SUBLIST_RECIPIENTS`...), listed in
   [UPGRADE-1.15.md](UPGRADE-1.15.md#crudit-1242-required-new-roles-for-the-tabs-of-the-pages).
+- Bounce mailbox: `MailRecoverer` walks the whole mailbox (`limit` is the number of bounces read per run) and deletes
+  the bounces it refuses (`lle_hermes.bounce_rejected`, `delete` by default): 50 forged messages at the head of the box
+  can no longer hide the real ones. `TrackingUrlSigner` uses a key derived for tracking only,
+  `TemplateAttachmentVoter` checks the configuration of the file like `MailAttachmentVoter`, and `Sender` does not run
+  `updateMail()` when the entity manager is closed (it would hide the first error).

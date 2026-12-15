@@ -7,6 +7,7 @@ namespace Lle\HermesBundle\Security;
 use Doctrine\ORM\EntityManagerInterface;
 use Lle\EntityFileBundle\Entity\EntityFileInterface;
 use Lle\HermesBundle\Contracts\MultiTenantInterface;
+use Lle\HermesBundle\Crudit\Config\TemplateCrudConfig;
 use Lle\HermesBundle\Contracts\TemplateInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -85,6 +86,10 @@ class TemplateAttachmentVoter extends Voter
             return $subject;
         }
         if ($subject instanceof EntityFileInterface) {
+            if ($subject->getConfigName() !== TemplateCrudConfig::ATTACHED_FILE_CONFIG) {
+                return null;
+            }
+
             $template = $this->em->getRepository($this->templateClass)->find($subject->getEntityId());
 
             return $template instanceof TemplateInterface ? $template : null;

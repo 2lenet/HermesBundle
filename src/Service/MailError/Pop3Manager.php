@@ -46,9 +46,20 @@ class Pop3Manager
         return imap_close($this->imap, CL_EXPUNGE);
     }
 
-    public function getMails(int $limit): array
+    public function countMails(): int
     {
-        $sequence = '1:' . $limit;
+        return (int)imap_num_msg($this->imap);
+    }
+
+    /**
+     * The overview of `$limit` messages, from the one after the `$offset` first ones (the numbers of the messages
+     * do not change during the session: what is deleted goes away when it ends).
+     *
+     * @return array<int, \stdClass>
+     */
+    public function getMails(int $limit, int $offset = 0): array
+    {
+        $sequence = ($offset + 1) . ':' . ($offset + $limit);
 
         $mails = imap_fetch_overview($this->imap, $sequence);
         if (!$mails) {
