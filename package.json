@@ -30,7 +30,7 @@
     },
     "homepage": "https://github.com/2lenet/HermesBundle#readme",
     "dependencies": {
-        "@symfony/webpack-encore": "^1.7.0",
+        "@symfony/webpack-encore": "^7.2.1",
         "grapesjs": "^0.22.14",
         "grapesjs-mjml": "^1.0.7"
     },
