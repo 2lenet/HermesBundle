@@ -342,6 +342,8 @@ class MailBuilderTest extends TestCase
 
         $repository = $this->createStub(\Doctrine\ORM\EntityRepository::class);
         $repository->method('findOneBy')->willReturn(null);
+        // no native return type before Doctrine ORM 3: a stub would answer null
+        $repository->method('findBy')->willReturn([]);
         $em = $this->createStub(EntityManagerInterface::class);
         $em->method('getRepository')->willReturn($repository);
         $em->method('persist')->willReturnCallback(static function (object $entity): void {

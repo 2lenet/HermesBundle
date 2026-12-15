@@ -55,7 +55,7 @@ class BrickRolesTest extends TestCase
         $this->assertNotNull($tabConfig);
 
         // what Crudit does when it builds the page
-        DefaultRoleGenerator::applyToTabConfig($config->getName(), $tabConfig);
+        DefaultRoleGenerator::applyToTabConfig((string)$config->getName(), $tabConfig);
 
         $found = [];
         foreach ($tabConfig->getTabs() as $tab) {
@@ -89,6 +89,9 @@ class BrickRolesTest extends TestCase
             }
         }
 
-        return new $class(...$arguments);
+        $config = new $class(...$arguments);
+        $this->assertInstanceOf(AbstractCrudConfig::class, $config);
+
+        return $config;
     }
 }

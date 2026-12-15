@@ -191,6 +191,8 @@ class MailBuilderPrivacyTest extends TestCase
     {
         $routes = [];
         $repository = $this->createStub(EntityRepository::class);
+        // no native return type before Doctrine ORM 3: a stub would answer null
+        $repository->method('findBy')->willReturn([]);
         $em = $this->createStub(EntityManagerInterface::class);
         $em->method('getRepository')->willReturn($repository);
         $em->method('persist')->willReturnCallback(static function (object $entity): void {

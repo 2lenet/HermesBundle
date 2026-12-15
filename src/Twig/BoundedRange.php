@@ -48,7 +48,7 @@ final class BoundedRange
             $step += 0;
         }
 
-        if (is_numeric($low) && is_numeric($high) && is_numeric($step)) {
+        if (is_numeric($low) && is_numeric($high)) {
             $stepSize = abs((float)$step);
             if ($stepSize === 0.0) {
                 throw new RuntimeError('The step of range() cannot be 0.');

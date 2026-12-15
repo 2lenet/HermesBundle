@@ -18,7 +18,7 @@ jobs:
             fail-fast: false
             matrix:
                 php_version: [8.4]
-                symfony: ['7.*', '8.*']
+                symfony: ['^7.2', '^8.0']
                 dependencies: [stable, lowest]
 
         steps:
@@ -26,7 +26,8 @@ jobs:
                 with:
                     persist-credentials: false
 
-            # The bundle declares Symfony 7 and 8: each one is tested, with the newest and the oldest of the rest.
+            # The bundle declares Symfony ^7.2 and ^8.0 (the first versions that run without deprecation on PHP 8.4): each one is
+            # tested, with the newest and the oldest of the rest.
             -   name: "Require Symfony ${{ matrix.symfony }}"
                 env:
                     SYMFONY: ${{ matrix.symfony }}
