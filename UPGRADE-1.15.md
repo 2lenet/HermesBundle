@@ -261,11 +261,14 @@ Hermes stores its attachments (`mail_attached_file`, `attached_file`) with `2len
     `EntityFileManager::delete()`) also deletes the stored file, which the other rows still point to. A SQL `DELETE` triggers no listener and leaves the file:
 
     ```sql
-    -- keeps the oldest row of each path (MySQL syntax, adapt it to your database)
+    -- keeps the newest row of each path: its upload is the one the stored file holds
     DELETE e FROM lle_entity_file e
-    JOIN lle_entity_file k ON k.config_name = e.config_name AND k.path = e.path AND k.id < e.id
+    JOIN lle_entity_file k ON k.config_name = e.config_name AND k.path = e.path AND k.id > e.id
     WHERE e.config_name IN ('mail_attached_file', 'attached_file');
     ```
+
+    The other mails of the `mail_ids` list lose their attachment row: the content they were sent with was already overwritten in 1.3.
+    The two queries are written for MySQL and MariaDB (`GROUP_CONCAT`, `DELETE … JOIN`): adapt them to your database.
 - **Voters**: nothing to do for the voters of Hermes, which accept the mail or the template and its file. A voter of your own on
   `HERMES_*_ENTITYFILE_*`, or on another `lle_entity_file` configuration of your project, must accept both subjects.
 - **Files removed with their entity**: the attachments of a mail or of a template are removed, rows and stored contents, when the entity
