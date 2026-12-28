@@ -8,9 +8,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Lle\EntityFileBundle\Entity\EntityFile;
 use Lle\EntityFileBundle\Service\EntityFileLoader;
 use Lle\EntityFileBundle\Service\EntityFileManager;
+use Lle\HermesBundle\Dto\StringAttachmentDto;
 use Lle\HermesBundle\Entity\Mail;
 use Lle\HermesBundle\Model\MailDto;
-use Lle\HermesBundle\Model\StringAttachment;
 use Lle\HermesBundle\Service\AttachmentService;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
@@ -69,7 +69,7 @@ class AttachmentServiceTest extends TestCase
             $this->createStub(EntityManagerInterface::class),
         );
 
-        $mailDto = (new MailDto())->addAttachment(new StringAttachment('contents', $name, 'application/pdf'));
+        $mailDto = (new MailDto())->addAttachment(new StringAttachmentDto('contents', $name, 'application/pdf'));
         $service->saveAttachments($mailDto, new Mail());
 
         return $names;
