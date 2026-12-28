@@ -194,6 +194,8 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
                     'role' => TemplateAttachmentVoter::READ,
                     'role_write' => TemplateAttachmentVoter::WRITE,
                     'role_delete' => TemplateAttachmentVoter::DELETE,
+                    // entity-file-bundle 1.4: the files go with their template (ORM remove), the default made explicit
+                    'delete_with_entity' => true,
                 ],
                 'mail_attached_file' => [
                     'class' => 'Lle\\HermesBundle\\Entity\\Mail',
@@ -201,6 +203,8 @@ class LleHermesExtension extends Extension implements PrependExtensionInterface
                     'role' => MailAttachmentVoter::READ,
                     'role_write' => MailAttachmentVoter::WRITE,
                     'role_delete' => MailAttachmentVoter::DELETE,
+                    // entity-file-bundle 1.4: the files go with their mail (ORM remove), the default made explicit
+                    'delete_with_entity' => true,
                 ],
             ],
         ]);

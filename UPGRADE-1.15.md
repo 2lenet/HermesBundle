@@ -174,8 +174,8 @@ object. Mail data are stored as JSON, so objects only concern code calling `Mail
 - **The attachment directory of a mail is deleted with the mail** (`MailAttachmentListener`, once the flush is
   committed), for any `EntityManager::remove()` of a mail. A project which deleted it itself after removing a mail can
   drop that code. A purge of mails by a DQL or SQL `DELETE` does not trigger it: keep deleting the directories there.
-  The `EntityFile` attachments (`mail_attached_file`) are not deleted with the mail: `lle:hermes:delete_attachments`
-  still does it.
+  The `EntityFile` attachments (`mail_attached_file`) are deleted with the mail too, rows and contents (entity-file-bundle 1.4,
+  `delete_with_entity`, see [below](#entity-file-bundle-14-required)); `lle:hermes:delete_attachments` still removes the ones of old mails that stay.
 - **The HTML previews are in an `<iframe sandbox>`**: the scripts of a template do not run there. A project which
   overrides these templates should add the attribute.
 
@@ -236,6 +236,24 @@ roles. The configurations ask `HERMES_*_ENTITYFILE_*` attributes (without `ROLE_
 If your project reads the template files from a public page, open that route in your own `access_control` and do not
 rely on the bundle. You can still set other roles in `lle_entity_file.configurations.attached_file` and
 `mail_attached_file` (`role`, `role_write`, `role_delete`).
+
+## entity-file-bundle 1.4 required
+
+Hermes stores its attachments (`mail_attached_file`, `attached_file`) with `2lenet/entity-file-bundle`, now `^1.4`
+(Composer refuses an older one). Follow its [UPGRADE-1.4.md](https://github.com/2lenet/EntityFileBundle/blob/1.4.0/UPGRADE-1.4.md). What it means for Hermes:
+
+- **Migration**: the table `lle_entity_file` gets a unique index on `(config_name, path)`. Look for duplicates, then generate and run the migration
+  (`make:migration`, `doctrine:migrations:migrate`). The stored paths of the new files start with a random prefix.
+- **Voters**: nothing to do for the voters of Hermes, which accept the mail or the template and its file. A voter of your own on
+  `HERMES_*_ENTITYFILE_*`, or on another `lle_entity_file` configuration of your project, must accept both subjects.
+- **Files removed with their entity**: the attachments of a mail or of a template are removed, rows and stored contents, when the entity
+  is removed with `EntityManager::remove()` (`delete_with_entity: true` is set by Hermes, you can turn it off in `lle_entity_file.configurations.<name>`).
+  A DQL or SQL `DELETE` triggers nothing.
+- **Refused extensions**: with the default exclusion mode, the files of the templates sent through the dropzone are refused (415) when their extension is
+  an executable, a script, a Java archive or an Office document with macros (`xlsm`, `docm`...). Attachments built by the application
+  (`MailDto::addAttachment()`) are not checked. If your users attach such files to templates, switch `attached_file` to
+  `included_mime_types` as described in the guide of the bundle.
+- **Permissions**: the default storage now creates files in `0640` and directories in `0750`: change the ones already in `data/`.
 
 ## Unsubscription and consent tokens are HMAC
 

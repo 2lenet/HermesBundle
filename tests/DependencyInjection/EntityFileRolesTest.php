@@ -30,6 +30,17 @@ class EntityFileRolesTest extends TestCase
         ], $this->roles($configurations['mail_attached_file']));
     }
 
+    /**
+     * entity-file-bundle 1.4 removes the files of an entity removed with the ORM: a mail or a template does not
+     * leave its attachments behind (the option can still be turned off in the project).
+     */
+    public function testTheFilesAreRemovedWithTheirMailAndTheirTemplate(): void
+    {
+        foreach ($this->prependedConfigurations() as $configuration) {
+            $this->assertTrue($configuration['delete_with_entity']);
+        }
+    }
+
     public function testNoConfigurationIsPublic(): void
     {
         foreach ($this->prependedConfigurations() as $configuration) {
