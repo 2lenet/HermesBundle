@@ -17,7 +17,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 /**
  * Roles of the `mail_attached_file` entity-file configuration (see LleHermesExtension::prepend()).
  *
- * Reading and deleting a file are asked with the file (EntityFile), writing with the mail itself. Each verb has its own
+ * Reading and deleting a file are asked with the mail it is attached to, then with the file (EntityFile), writing with the mail only. Each verb has its own
  * role, given to the users independently, and the mail must belong to the tenant of the user.
  *
  * The attributes asked to entity-file-bundle have no `ROLE_` prefix on purpose: a role given as is to a user would be

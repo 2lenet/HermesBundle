@@ -49,7 +49,7 @@ Security release: mail templates can no longer reach the application through Twi
   resend.
 - Require `2lenet/crudit-bundle` ^1.23 (CSRF on the Crudit routes, HTML of CKEditor filtered by HTMLPurifier).
 - Require `2lenet/entity-file-bundle` ^1.4 (roles checked on the mail or the template and on the file, files removed with their entity,
-  unique stored path, more extensions refused). It needs a migration: see [UPGRADE-1.15.md](UPGRADE-1.15.md#entity-file-bundle-14-required).
+  unique stored path, more extensions refused). It needs a migration, and the duplicates of `mail_attached_file` must be deleted in SQL first: see [UPGRADE-1.15.md](UPGRADE-1.15.md#entity-file-bundle-14-required).
 - Mail HTML edited with CKEditor (templates, personalized templates, mails): new `MailHtmlType`, which keeps the HTML
   as written (`sanitize: false`), also for translatable templates. Crudit 1.23 would otherwise remove the `<style>`,
   the Twig between table rows and the `href="{{ link }}"` of the templates.

@@ -19,7 +19,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 /**
  * Roles of the `attached_file` entity-file configuration (see LleHermesExtension::prepend()).
  *
- * Reading and deleting a file are asked with the file (EntityFile), writing with the template itself. Each verb has
+ * Reading and deleting a file are asked with the template it is attached to, then with the file (EntityFile), writing with the template only. Each verb has
  * its own role, given to the users independently.
  *
  * The two template screens have their own roles: a global template (no tenant) is the business of the

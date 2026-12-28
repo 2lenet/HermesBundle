@@ -242,17 +242,42 @@ rely on the bundle. You can still set other roles in `lle_entity_file.configurat
 Hermes stores its attachments (`mail_attached_file`, `attached_file`) with `2lenet/entity-file-bundle`, now `^1.4`
 (Composer refuses an older one). Follow its [UPGRADE-1.4.md](https://github.com/2lenet/EntityFileBundle/blob/1.4.0/UPGRADE-1.4.md). What it means for Hermes:
 
-- **Migration**: the table `lle_entity_file` gets a unique index on `(config_name, path)`. Look for duplicates, then generate and run the migration
-  (`make:migration`, `doctrine:migrations:migrate`). The stored paths of the new files start with a random prefix.
+- **Migration and duplicates, to deal with first**: the table `lle_entity_file` gets a unique index on `(config_name, path)`, and the stored paths
+  of the new files start with a random prefix. Up to 1.3 the path was `time()_name`: **two mails sent within the same second with an attachment of the same name
+  have the same path**, which is common in Hermes (a loop sending an `invoice.pdf` to each customer). Look for them in `mail_attached_file` (and `attached_file`):
+
+  ```sql
+  SELECT config_name, path, COUNT(*), GROUP_CONCAT(entity_id) AS mail_ids
+  FROM lle_entity_file
+  WHERE config_name IN ('mail_attached_file', 'attached_file')
+  GROUP BY config_name, path HAVING COUNT(*) > 1;
+  ```
+
+  - The migration of the unique index **fails** while such rows exist.
+  - These rows share **one stored file**: the second sending overwrote the first one, so the mails sent earlier may have left with the attachment of
+    another recipient. It is an old bug, worth checking for the mails concerned.
+  - **Delete the duplicate rows in SQL, before the `composer update`** (and before running `lle:hermes:delete_attachments` or deleting mails once 1.4 is installed):
+    with 1.4, anything that goes through the ORM (`$em->remove()` of a row, the removal of a mail, `lle:hermes:delete_attachments`, which calls
+    `EntityFileManager::delete()`) also deletes the stored file, which the other rows still point to. A SQL `DELETE` triggers no listener and leaves the file:
+
+    ```sql
+    -- keeps the oldest row of each path (MySQL syntax, adapt it to your database)
+    DELETE e FROM lle_entity_file e
+    JOIN lle_entity_file k ON k.config_name = e.config_name AND k.path = e.path AND k.id < e.id
+    WHERE e.config_name IN ('mail_attached_file', 'attached_file');
+    ```
 - **Voters**: nothing to do for the voters of Hermes, which accept the mail or the template and its file. A voter of your own on
   `HERMES_*_ENTITYFILE_*`, or on another `lle_entity_file` configuration of your project, must accept both subjects.
 - **Files removed with their entity**: the attachments of a mail or of a template are removed, rows and stored contents, when the entity
   is removed with `EntityManager::remove()` (`delete_with_entity: true` is set by Hermes, you can turn it off in `lle_entity_file.configurations.<name>`).
   A DQL or SQL `DELETE` triggers nothing.
-- **Refused extensions**: with the default exclusion mode, the files of the templates sent through the dropzone are refused (415) when their extension is
-  an executable, a script, a Java archive or an Office document with macros (`xlsm`, `docm`...). Attachments built by the application
-  (`MailDto::addAttachment()`) are not checked. If your users attach such files to templates, switch `attached_file` to
-  `included_mime_types` as described in the guide of the bundle.
+- **Refused extensions**: with the default exclusion mode, the files sent through the dropzone of the "Attached files" tab, **of the mails
+  (`mail_attached_file`) as well as of the templates (`attached_file`)**, are refused (415) when their extension is
+  an executable, a script (`js`, `sh`...), a Java archive or an Office document with macros (`xlsm`, `docm`...). Attachments built by the application
+  (`MailDto::addAttachment()`) are not checked. If your users attach such files, switch the configuration concerned to
+  `included_mime_types` as described in the guide of the bundle (an `.xlsm` needs two types, see its checklist).
+- **Long names**: `save()` does not check the length of a name, only the upload route does: a name longer than 222 bytes gives a path that does not fit
+  in the column. `AttachmentService` now cuts the name of the attachments it saves (the extension is kept).
 - **Permissions**: the default storage now creates files in `0640` and directories in `0750`: change the ones already in `data/`.
 
 ## Unsubscription and consent tokens are HMAC

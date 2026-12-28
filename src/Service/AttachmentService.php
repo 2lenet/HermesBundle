@@ -4,6 +4,7 @@ namespace Lle\HermesBundle\Service;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Lle\EntityFileBundle\Service\EntityFileLoader;
+use Lle\EntityFileBundle\Service\EntityFileManager;
 use Lle\HermesBundle\Crudit\Config\MailCrudConfig;
 use Lle\HermesBundle\Crudit\Config\TemplateCrudConfig;
 use Lle\HermesBundle\Entity\Mail;
@@ -35,20 +36,46 @@ class AttachmentService
     {
         $mailManager = $this->entityFileLoader->get(MailCrudConfig::MAIL_ATTACHED_FILE_CONFIG);
         foreach ($mailDto->getAttachments() as $attachment) {
-            $entityFile = $mailManager->save($mail, (string)$attachment->getData(), $attachment->getName());
+            $entityFile = $mailManager->save(
+                $mail,
+                (string)$attachment->getData(),
+                $this->fitName($mailManager, $attachment->getName()),
+            );
 
             $this->em->persist($entityFile);
         }
         if ($mail->getTemplate()) {
             $manager = $this->entityFileLoader->get(TemplateCrudConfig::ATTACHED_FILE_CONFIG);
             foreach ($manager->get($mail->getTemplate()) as $file) {
-                $entityFile = $mailManager->save($mail, $manager->read($file), (string)$file->getName());
+                $entityFile = $mailManager->save(
+                    $mail,
+                    $manager->read($file),
+                    $this->fitName($mailManager, (string)$file->getName()),
+                );
 
                 $this->em->persist($entityFile);
             }
         }
 
         return $mail;
+    }
+
+    /**
+     * save() does not check the length of the name (only the upload route does): a name that is too long gives a stored
+     * path that does not fit in the column, and an error when the mail is flushed. The extension is kept.
+     */
+    protected function fitName(EntityFileManager $manager, string $name): string
+    {
+        $max = $manager->getMaxNameLength();
+        if (strlen($name) <= $max) {
+            return $name;
+        }
+
+        $extension = pathinfo($name, PATHINFO_EXTENSION);
+        $suffix = $extension !== '' && strlen($extension) <= 20 ? '.' . $extension : '';
+
+        // by bytes, without cutting a multibyte character
+        return mb_strcut($name, 0, $max - strlen($suffix), 'UTF-8') . $suffix;
     }
 
     public function deleteAttachements(Mail $mail): void
