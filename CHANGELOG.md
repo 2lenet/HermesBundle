@@ -1,11 +1,11 @@
 # Changelog
 
-## 1.15.2 (unreleased)
+## 1.15.2
 
 - Fix `app_secret: '%env(APP_SECRET)%'`, refused when the container is built since 1.15.0: the check of its length now
   accepts an environment variable (the length of its value is not checked then).
 
-## 1.15.0 (unreleased)
+## 1.15.0
 
 Security release: mail templates can no longer reach the application through Twig. See [UPGRADE-1.15.md](UPGRADE-1.15.md).
 
