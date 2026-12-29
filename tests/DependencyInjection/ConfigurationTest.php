@@ -3,9 +3,13 @@
 namespace App\Tests\DependencyInjection;
 
 use Lle\HermesBundle\DependencyInjection\Configuration;
+use Lle\HermesBundle\DependencyInjection\LleHermesExtension;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
+use Symfony\Component\DependencyInjection\Compiler\ValidateEnvPlaceholdersPass;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ParameterBag\EnvPlaceholderParameterBag;
 
 class ConfigurationTest extends TestCase
 {
@@ -246,5 +250,32 @@ class ConfigurationTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
 
         $this->process(['menu_icon_style' => 'emoji']);
+    }
+
+    public function testTheAppSecretCannotBeEmpty(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->process(['app_secret' => '']);
+    }
+
+    /**
+     * The documented configuration: the value is only known at runtime, Symfony checks the node with a placeholder
+     * and with an empty string.
+     */
+    public function testTheAppSecretCanComeFromTheEnvironment(): void
+    {
+        $parameterBag = new EnvPlaceholderParameterBag();
+        // the pass only checks the variables the container already knows
+        $parameterBag->get('env(APP_SECRET)');
+        $container = new ContainerBuilder($parameterBag);
+        $container->registerExtension(new LleHermesExtension());
+        $container->loadFromExtension('lle_hermes', ['app_secret' => '%env(APP_SECRET)%'] + self::REQUIRED);
+
+        $pass = new ValidateEnvPlaceholdersPass();
+        $pass->process($container);
+
+        $config = $pass->getExtensionConfig()['lle_hermes'];
+        self::assertSame($parameterBag->get('env(APP_SECRET)'), $config['app_secret']);
     }
 }

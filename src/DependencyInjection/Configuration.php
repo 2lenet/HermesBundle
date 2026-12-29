@@ -5,6 +5,7 @@ namespace Lle\HermesBundle\DependencyInjection;
 use Lle\HermesBundle\Crudit\CrudMenu\HermesMenuProvider;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 
 /**
  * Class Configuration
@@ -39,6 +40,11 @@ class Configuration implements ConfigurationInterface
         return is_string($value) && preg_match('/^\d+$/', $value) === 1;
     }
 
+    private static function isShortSecret(mixed $value): bool
+    {
+        return is_string($value) && $value !== '' && strlen($value) < 16;
+    }
+
     public function getConfigTreeBuilder(): TreeBuilder
     {
         $treeBuilder = new TreeBuilder('lle_hermes');
@@ -65,9 +71,13 @@ class Configuration implements ConfigurationInterface
                 ->info('Key of the signatures of the public links. Its own, at least 16 characters.')
                 ->isRequired()
                 ->cannotBeEmpty()
-                ->validate()
-                    ->ifTrue(static fn (mixed $value): bool => is_string($value) && strlen($value) < 16)
-                    ->thenInvalid('The app_secret of Hermes needs at least 16 characters (a random string of its own).')
+                // Not validate(): with cannotBeEmpty(), it refuses an environment variable. Symfony also checks the
+                // node with an empty string instead of the variable: a literal one is left to cannotBeEmpty().
+                ->beforeNormalization()
+                    ->ifTrue(self::isShortSecret(...))
+                    ->then(static fn (): never => throw new InvalidConfigurationException(
+                        'The app_secret of Hermes needs at least 16 characters (a random string of its own).',
+                    ))
                 ->end()
             ->end()
             ->scalarNode('app_domain')
